@@ -13,11 +13,10 @@ interface PaymentFormProps {
 }
 
 function PaymentForm({ debt, onSubmit, onCancel }: PaymentFormProps) {
-  const today = new Date().toISOString().split("T")[0];
   const pending = getPendingAmount(debt);
 
   const [amount, setAmount] = useState(pending.toFixed(2));
-  const [date, setDate] = useState(today);
+  const [date, setDate] = useState(() => new Date().toISOString().split("T")[0]);
   const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -52,39 +51,38 @@ function PaymentForm({ debt, onSubmit, onCancel }: PaymentFormProps) {
 
   return (
     <div
-      className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto"
       onClick={onCancel}
     >
       <div
-        className="bg-bg-panel border-2 border-border-gold rounded-lg p-6 w-full max-w-md my-8"
+        className="bg-surface-container-lowest border-2 border-primary/80 shadow-[0_0_32px_rgba(93,230,255,0.2)] p-6 w-full max-w-md my-8"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="font-pixel text-text-gold text-sm mb-2">
+        <h2 className="font-space font-bold text-primary text-sm tracking-wider mb-1">
           💰 REGISTRAR PAGO
         </h2>
-        <p className="text-text-secondary text-xs mb-4">
+        <p className="text-on-surface-variant text-xs mb-4">
           {isReceiving
             ? `${debt.person_name} te devuelve`
             : `Le pagás a ${debt.person_name}`}
         </p>
 
-        {/* Info de la deuda */}
-        <div className="bg-bg-deep border border-border-dim rounded p-3 mb-4">
+        <div className="bg-surface-container border border-outline-variant/50 p-3 mb-4">
           <div className="flex justify-between text-xs mb-1">
-            <span className="text-text-secondary">Total</span>
-            <span className="text-text-primary font-pixel">
+            <span className="text-on-surface-variant">Total</span>
+            <span className="text-on-surface font-space font-bold">
               ${debt.amount_total.toFixed(2)}
             </span>
           </div>
           <div className="flex justify-between text-xs mb-1">
-            <span className="text-text-secondary">Ya pagado</span>
-            <span className="text-text-primary font-pixel">
+            <span className="text-on-surface-variant">Ya pagado</span>
+            <span className="text-on-surface font-space font-bold">
               ${debt.amount_paid.toFixed(2)}
             </span>
           </div>
-          <div className="flex justify-between text-xs border-t border-border-dim pt-1 mt-1">
-            <span className="text-text-secondary">Pendiente</span>
-            <span className="text-accent-gold font-pixel">
+          <div className="flex justify-between text-xs border-t border-outline-variant/50 pt-1 mt-1">
+            <span className="text-on-surface-variant">Pendiente</span>
+            <span className="text-primary font-space font-bold">
               ${pending.toFixed(2)}
             </span>
           </div>
@@ -93,7 +91,7 @@ function PaymentForm({ debt, onSubmit, onCancel }: PaymentFormProps) {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-text-secondary text-xs mb-1">
+              <label className="block font-space font-bold text-[10px] tracking-widest text-on-surface-variant mb-1">
                 MONTO
               </label>
               <input
@@ -104,25 +102,25 @@ function PaymentForm({ debt, onSubmit, onCancel }: PaymentFormProps) {
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 autoFocus
-                className="w-full bg-bg-deep border-2 border-border-dim rounded px-3 py-2 text-text-primary focus:border-border-gold focus:outline-none"
+                className="w-full bg-surface-container-high border border-outline-variant px-3 py-2 text-sm font-space text-primary focus:border-secondary focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-text-secondary text-xs mb-1">
+              <label className="block font-space font-bold text-[10px] tracking-widest text-on-surface-variant mb-1">
                 FECHA
               </label>
               <input
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full bg-bg-deep border-2 border-border-dim rounded px-3 py-2 text-text-primary focus:border-border-gold focus:outline-none"
+                className="w-full bg-surface-container-high border border-outline-variant px-3 py-2 text-xs font-space text-on-surface focus:border-secondary focus:outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-text-secondary text-xs mb-1">
-              NOTAS <span className="text-text-secondary/60">(opcional)</span>
+            <label className="block font-space font-bold text-[10px] tracking-widest text-on-surface-variant mb-1">
+              NOTAS <span className="opacity-60">(opcional)</span>
             </label>
             <input
               type="text"
@@ -130,31 +128,30 @@ function PaymentForm({ debt, onSubmit, onCancel }: PaymentFormProps) {
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Ej: pago parcial"
               maxLength={100}
-              className="w-full bg-bg-deep border-2 border-border-dim rounded px-3 py-2 text-text-primary focus:border-border-gold focus:outline-none"
+              className="w-full bg-surface-container-high border border-outline-variant px-3 py-2 text-sm text-on-surface focus:border-secondary focus:outline-none"
             />
           </div>
 
-          {/* Botones rápidos */}
           <div className="flex gap-2">
             <button
               type="button"
               onClick={() => setAmount(pending.toFixed(2))}
-              className="flex-1 bg-bg-deep border border-border-dim text-text-secondary rounded px-2 py-1 text-xs hover:border-border-gold transition-all"
+              className="flex-1 bg-surface-container border border-outline-variant text-on-surface-variant px-2 py-1.5 text-xs font-space hover:border-primary cursor-pointer"
             >
               Pagar todo
             </button>
             <button
               type="button"
               onClick={() => setAmount((pending / 2).toFixed(2))}
-              className="flex-1 bg-bg-deep border border-border-dim text-text-secondary rounded px-2 py-1 text-xs hover:border-border-gold transition-all"
+              className="flex-1 bg-surface-container border border-outline-variant text-on-surface-variant px-2 py-1.5 text-xs font-space hover:border-primary cursor-pointer"
             >
               Mitad
             </button>
           </div>
 
           {error && (
-            <div className="bg-accent-ruby/20 border border-accent-ruby rounded px-3 py-2 text-accent-ruby text-sm">
-              {error}
+            <div className="bg-error-container/70 border border-error px-3 py-2 text-on-error-container text-xs font-space">
+              ⚠ {error}
             </div>
           )}
 
@@ -162,14 +159,14 @@ function PaymentForm({ debt, onSubmit, onCancel }: PaymentFormProps) {
             <button
               type="button"
               onClick={onCancel}
-              className="flex-1 bg-bg-deep border-2 border-border-dim text-text-secondary rounded py-2 font-pixel text-xs hover:border-border-gold transition-all"
+              className="flex-1 bg-surface-container border border-outline-variant text-on-surface-variant py-2 font-space font-bold text-xs hover:border-primary cursor-pointer"
             >
               CANCELAR
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 bg-bg-deep border-2 border-border-gold text-text-gold rounded py-2 font-pixel text-xs hover:bg-bg-panel-light disabled:opacity-50 transition-all"
+              className="flex-1 bg-primary text-on-primary py-2 font-space font-bold text-xs tracking-wider hover:brightness-110 disabled:opacity-50 cursor-pointer"
             >
               {loading ? "..." : "REGISTRAR"}
             </button>

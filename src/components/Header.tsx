@@ -5,84 +5,141 @@ interface HeaderProps {
   balance: number;
   totalIncome: number;
   totalExpenses: number;
+  level: number;
+  xp: number;
+  xpNext: number;
+  streakDays: number;
+  adventurerGold: number;
+  rankTitle: string;
 }
 
-function Header({ userEmail, balance, totalIncome, totalExpenses }: HeaderProps) {
-  <span className="font-pixel text-text-gold text-lg">
-  ${balance.toLocaleString()}
-</span>
-
-  const nivel = 3;
-  const xpActual = 320;
-  const xpSiguiente = 500;
-  const racha = 7;
-
-  const porcentajeXP = (xpActual / xpSiguiente) * 100;
+function Header({
+  userEmail,
+  balance,
+  totalIncome,
+  totalExpenses,
+  level,
+  xp,
+  xpNext,
+  streakDays,
+  adventurerGold,
+  rankTitle,
+}: HeaderProps) {
+  const porcentajeXP = xpNext > 0 ? Math.min(100, Math.round((xp / xpNext) * 100)) : 0;
+  const avatarInitial = (userEmail.trim()[0] ?? "A").toUpperCase();
 
   async function handleLogout() {
     await supabase.auth.signOut();
   }
 
   return (
-    <header className="bg-bg-panel border-2 border-border-gold rounded-lg p-4 mb-4">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-2">
-          <span className="text-2xl">💰</span>
-          <span className="font-pixel text-text-gold text-lg">
-            ${balance.toLocaleString()}
-          </span>
-        </div>
-        <div className="text-text-secondary text-xs mt-1">
-  <span className="text-accent-emerald">+${totalIncome.toFixed(0)}</span>
-  {" · "}
-  <span className="text-accent-ruby">-${totalExpenses.toFixed(0)}</span>
-</div>
+    <section className="w-full bg-surface-container-lowest border border-outline-variant/60 p-4 lg:p-6 shadow-[0_0_24px_rgba(231,196,70,0.15)] relative">
+      {/* Dual Pixel Framing Accent Inset */}
+      <div className="absolute inset-1 bg-transparent pointer-events-none shadow-[inset_0_0_0_1px_rgba(76,70,53,0.45)]" />
 
-        <div className="flex items-center gap-6">
-          <div className="flex items-center gap-2">
-            <span className="text-2xl">⚔️</span>
-            <div>
-              <div className="text-text-secondary text-xs">NIVEL</div>
-              <div className="font-pixel text-text-primary text-sm">{nivel}</div>
+      {/* Top Header Strip: Balance + RPG Attributes */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center gap-1.5">
+            <span className="inline-block w-2 h-2 bg-primary" />
+            <span className="font-space font-bold text-[10px] text-outline tracking-widest uppercase">
+              ORO TOTAL / BALANCE GREMIAL
+            </span>
+          </div>
+          <div className="flex flex-wrap items-baseline gap-3">
+            <span className="font-space font-bold text-2xl sm:text-3xl text-primary tracking-tight drop-shadow-[0_0_12px_rgba(255,226,133,0.4)]">
+              ${balance.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} G
+            </span>
+            <div className="flex items-center gap-1.5 bg-surface-container px-2.5 py-0.5 border border-outline-variant/40">
+              <span className="font-space font-bold text-[11px] text-secondary">
+                +${totalIncome.toLocaleString("en-US", { maximumFractionDigits: 0 })} G
+              </span>
+              <span className="font-space text-[11px] text-outline">·</span>
+              <span className="font-space font-bold text-[11px] text-error">
+                -${totalExpenses.toLocaleString("en-US", { maximumFractionDigits: 0 })} G
+              </span>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="text-2xl">🔥</span>
-            <div>
-              <div className="text-text-secondary text-xs">RACHA</div>
-              <div className="font-pixel text-text-primary text-sm">{racha}d</div>
-            </div>
+        </div>
+
+        {/* RPG Party Badges */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2 px-3 py-1.5 bg-surface-container-high border border-outline-variant/50 shadow-inner">
+            <span className="inline-block w-2.5 h-2.5 bg-error shadow-[0_0_8px_#ffb4ab] rotate-45 transform" />
+            <span className="font-space font-bold text-xs tracking-wider text-on-surface">
+              LV {level} AVENTURERO
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5 px-3 py-1.5 bg-surface-container border border-secondary/30 shadow-inner">
+            <span
+              className="material-symbols-outlined text-[16px] text-secondary drop-shadow-[0_0_6px_#5de6ff]"
+              style={{ fontVariationSettings: "'FILL' 1" }}
+            >
+              local_fire_department
+            </span>
+            <span className="font-space font-bold text-xs tracking-wider text-secondary">
+              RACHA {streakDays} {streakDays === 1 ? "DÍA" : "DÍAS"}
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5 px-3 py-1.5 bg-surface-container border border-primary/30 shadow-inner">
+            <span className="material-symbols-outlined text-[16px] text-primary">
+              toll
+            </span>
+            <span className="font-space font-bold text-xs tracking-wider text-primary">
+              {adventurerGold} G
+            </span>
           </div>
         </div>
       </div>
 
-      <div className="mt-4">
-        <div className="flex justify-between text-xs mb-1">
-          <span className="text-text-secondary">EXPERIENCIA</span>
-          <span className="text-text-gold font-pixel">
-            {xpActual} / {xpSiguiente}
+      {/* Middle XP Gauge Track */}
+      <div className="mt-4 pt-2 relative z-10">
+        <div className="flex justify-between items-center mb-1.5 gap-2">
+          <span className="font-space font-bold text-[10px] tracking-widest text-on-surface-variant flex items-center gap-1">
+            <span className="material-symbols-outlined text-[14px] text-secondary">
+              bolt
+            </span>
+            EXPERIENCIA (EXP)
+          </span>
+          <span className="font-space font-bold text-[10px] tracking-widest text-primary">
+            {xp} / {xpNext} XP [{porcentajeXP}% HACIA LV {level + 1}]
           </span>
         </div>
-        <div className="w-full h-4 bg-bg-deep border-2 border-border-dim rounded-sm overflow-hidden">
+        <div className="w-full h-4 bg-surface-container border border-outline-variant/40 p-0.5 relative overflow-hidden flex items-center shadow-inner">
           <div
-            className="h-full bg-accent-emerald transition-all duration-500"
+            className="h-full bg-gradient-to-r from-secondary-container via-secondary to-primary relative transition-all duration-500 shadow-[0_0_12px_rgba(93,230,255,0.6)]"
             style={{ width: `${porcentajeXP}%` }}
-          />
+          >
+            <div className="absolute inset-0 bg-[repeating-linear-gradient(90deg,transparent,transparent_8px,rgba(21,16,35,0.85)_8px,rgba(21,16,35,0.85)_10px)]" />
+          </div>
         </div>
       </div>
 
-      <div className="mt-4 flex justify-between items-center border-t border-border-dim pt-3">
-        <span className="text-text-secondary text-xs">
-          🧙 {userEmail}
-        </span>
+      {/* Box Sub-Footer Strip */}
+      <div className="mt-4 bg-surface-container-low border border-outline-variant/40 px-3 py-2 flex flex-wrap items-center justify-between gap-2 relative z-10">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-5 h-5 bg-primary flex items-center justify-center font-space font-bold text-[10px] text-on-primary shrink-0">
+            {avatarInitial}
+          </div>
+          <span className="font-space font-bold text-[11px] text-on-surface truncate">
+            {userEmail}
+          </span>
+          <span className="hidden sm:inline font-space text-[10px] text-outline-variant">
+            |
+          </span>
+          <span className="hidden sm:inline font-space font-bold text-[10px] tracking-widest text-tertiary">
+            ROL: {rankTitle}
+          </span>
+        </div>
         <button
+          type="button"
           onClick={handleLogout}
-          className="text-text-secondary text-xs hover:text-accent-ruby transition-colors"
+          className="font-space font-bold text-[10px] tracking-widest text-outline hover:text-error transition-colors cursor-pointer"
         >
-          Cerrar sesión
+          [ CERRAR SESIÓN ]
         </button>
       </div>
-    </header>
+    </section>
   );
 }
 

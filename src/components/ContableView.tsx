@@ -44,6 +44,8 @@ interface ContableViewProps {
   reloadTransactions: () => Promise<void>;
 }
 
+type TxFilter = "all" | "income" | "expense";
+
 function ContableView({
   transactions,
   chests,
@@ -58,27 +60,27 @@ function ContableView({
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
   const [showDebtForm, setShowDebtForm] = useState(false);
   const [payingDebt, setPayingDebt] = useState<Debt | null>(null);
+  const [filter, setFilter] = useState<TxFilter>("all");
+  const [showAll, setShowAll] = useState(false);
 
   async function handleCreateDebt(input: NewDebt) {
     const { error } = await debts.addDebt(input);
     if (!error) {
       setShowDebtForm(false);
-      // Refrescar transacciones porque se creó una automática
       await reloadTransactions();
     }
     return { error };
   }
 
   async function handleAddPayment(amount: number, date: string, notes?: string) {
-  if (!payingDebt) return { error: "No hay deuda seleccionada" };
-  const { error } = await debts.addPayment(payingDebt.id, amount, date, notes);
-  if (!error) {
-    setPayingDebt(null);
-    // Recargar transacciones porque se creó una automática
-    await reloadTransactions();
+    if (!payingDebt) return { error: "No hay deuda seleccionada" };
+    const { error } = await debts.addPayment(payingDebt.id, amount, date, notes);
+    if (!error) {
+      setPayingDebt(null);
+      await reloadTransactions();
+    }
+    return { error };
   }
-  return { error };
-}
 
   function toggleGroup(groupId: string) {
     setExpandedGroups((prev) => {
@@ -97,6 +99,11 @@ function ContableView({
     return `${d}/${m}/${y}`;
   }
 
+  const filteredTransactions =
+    filter === "all"
+      ? transactions
+      : transactions.filter((t) => t.type === filter);
+
   type ListItem =
     | { kind: "single"; transaction: Transaction }
     | { kind: "group"; groupId: string; transactions: Transaction[] };
@@ -104,11 +111,13 @@ function ContableView({
   const items: ListItem[] = [];
   const seenGroups = new Set<string>();
 
-  for (const tx of transactions) {
+  for (const tx of filteredTransactions) {
     if (tx.group_id) {
       if (seenGroups.has(tx.group_id)) continue;
       seenGroups.add(tx.group_id);
-      const groupTxs = transactions.filter((t) => t.group_id === tx.group_id);
+      const groupTxs = filteredTransactions.filter(
+        (t) => t.group_id === tx.group_id
+      );
       items.push({
         kind: "group",
         groupId: tx.group_id,
@@ -119,8 +128,11 @@ function ContableView({
     }
   }
 
+  const visibleItems = showAll ? items : items.slice(0, 10);
+  const hiddenCount = items.length - visibleItems.length;
+
   return (
-    <div>
+    <div className="flex flex-col gap-6">
       <TransactionForm
         chests={chests}
         onSubmit={addTransaction}
@@ -149,97 +161,176 @@ function ContableView({
       )}
 
       {payingDebt && (
-      <PaymentForm
-      debt={payingDebt}
-      onSubmit={handleAddPayment}
-      onCancel={() => setPayingDebt(null)}
-      />
-    )}
+        <PaymentForm
+          debt={payingDebt}
+          onSubmit={handleAddPayment}
+          onCancel={() => setPayingDebt(null)}
+        />
+      )}
 
-      <div className="bg-bg-panel border-2 border-border-dim rounded-lg p-4">
-        <h2 className="font-pixel text-text-gold text-sm mb-4">
-          📜 LIBRO CONTABLE
-        </h2>
+      {/* CRÓNICA DE TRANSACCIONES */}
+      <section className="bg-surface-container-lowest border border-outline-variant/60 p-4 lg:p-6 shadow-xl flex flex-col gap-4">
+        {/* Section Header + Filter Chips */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-outline-variant/40">
+          <div className="flex items-center gap-2">
+            <span className="material-symbols-outlined text-secondary text-[20px]">
+              menu_book
+            </span>
+            <h2 className="font-space font-bold text-lg text-on-surface tracking-wide">
+              CRÓNICA DE TRANSACCIONES
+            </h2>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setFilter("all")}
+              className={`px-3 py-1 font-space font-bold text-[10px] tracking-widest transition-colors cursor-pointer ${
+                filter === "all"
+                  ? "bg-surface-container-high text-primary border border-primary/50"
+                  : "bg-surface-container text-outline hover:text-on-surface"
+              }`}
+            >
+              {filter === "all" ? "[ TODOS ]" : "TODOS"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilter("income")}
+              className={`px-3 py-1 font-space font-bold text-[10px] tracking-widest transition-colors cursor-pointer ${
+                filter === "income"
+                  ? "bg-surface-container-high text-secondary border border-secondary/50"
+                  : "bg-surface-container text-outline hover:text-on-surface"
+              }`}
+            >
+              {filter === "income" ? "[ INGRESOS ]" : "INGRESOS"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilter("expense")}
+              className={`px-3 py-1 font-space font-bold text-[10px] tracking-widest transition-colors cursor-pointer ${
+                filter === "expense"
+                  ? "bg-surface-container-high text-error border border-error/50"
+                  : "bg-surface-container text-outline hover:text-on-surface"
+              }`}
+            >
+              {filter === "expense" ? "[ GASTOS ]" : "GASTOS"}
+            </button>
+          </div>
+        </div>
 
         {loading && (
-          <div className="text-text-secondary text-sm text-center py-4">
-            Cargando...
+          <div className="font-space text-xs text-on-surface-variant text-center py-6 animate-pulse">
+            Cargando crónicas...
           </div>
         )}
 
         {error && (
-          <div className="bg-accent-ruby/20 border border-accent-ruby rounded px-3 py-2 text-accent-ruby text-sm mb-3">
-            {error}
+          <div className="bg-error-container/70 border border-error px-3 py-2 text-on-error-container text-xs font-space">
+            ⚠ {error}
           </div>
         )}
 
-        {!loading && transactions.length === 0 && (
-          <div className="text-text-secondary text-sm text-center py-8">
-            📭 No hay transacciones todavía.
-            <br />
-            Registrá la primera arriba.
+        {!loading && visibleItems.length === 0 && (
+          <div className="text-on-surface-variant text-sm text-center py-8 font-space">
+            📭 No hay transacciones registradas en esta vista.
           </div>
         )}
 
-        <ul className="space-y-2">
-          {items.map((item) => {
+        <div className="flex flex-col gap-1" role="list">
+          {visibleItems.map((item, idx) => {
+            const rowBg =
+              idx % 2 === 0
+                ? "bg-surface-container"
+                : "bg-surface-container-low";
+
             if (item.kind === "single") {
               const t = item.transaction;
               const chest = chests.find((c) => c.id === t.chest_id);
 
               return (
-                <li
+                <div
                   key={t.id}
-                  className="flex justify-between items-center bg-bg-panel-light rounded p-3 border border-border-dim group"
+                  role="listitem"
+                  className={`group flex flex-col sm:flex-row sm:items-center justify-between p-3 ${rowBg} hover:bg-surface-container-high transition-colors gap-2 border border-transparent hover:border-outline-variant/50`}
                 >
-                  <div className="flex-1">
-                    <div className="text-text-primary flex items-center gap-2">
-                      {t.related_debt_id && (
-                        <span title="Vinculada a deuda">🤝</span>
-                      )}
-                      <span>{t.description}</span>
-                    </div>
-                    <div className="text-text-secondary text-xs flex items-center gap-2">
-                      <span>{formatDate(t.date)}</span>
-                      {chest && (
-                        <>
-                          <span>·</span>
-                          <img
-                            src={chest.icon}
-                            alt={chest.name}
-                            className="w-4 h-4 object-contain"
-                            style={{ imageRendering: "pixelated" }}
-                          />
-                          <span style={{ color: chest.color }}>
-                            {chest.name}
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="inline-block w-2 h-2 bg-transparent group-hover:bg-error transition-colors rotate-45 transform shrink-0" />
+                    <div className="flex flex-col min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        {t.related_debt_id && (
+                          <span title="Vinculada a deuda">🤝</span>
+                        )}
+                        <span className="font-space font-bold text-xs sm:text-sm text-on-surface truncate">
+                          {t.description}
+                        </span>
+                        <span
+                          className={`font-space font-bold text-[10px] px-1.5 py-0.5 ${
+                            t.type === "income"
+                              ? "bg-surface-container-highest text-secondary"
+                              : "bg-surface-container-highest text-error"
+                          }`}
+                        >
+                          {t.type === "income" ? "INGRESO" : "GASTO"}
+                        </span>
+                      </div>
+
+                      <div className="text-xs text-on-surface-variant flex items-center gap-2 mt-0.5">
+                        {chest ? (
+                          <span className="flex items-center gap-1.5">
+                            <img
+                              src={chest.icon}
+                              alt={chest.name}
+                              className="w-4 h-4 object-contain"
+                              style={{ imageRendering: "pixelated" }}
+                            />
+                            <span
+                              className="font-space font-bold text-[11px]"
+                              style={{ color: chest.color }}
+                            >
+                              {chest.name}
+                            </span>
                           </span>
-                        </>
-                      )}
+                        ) : (
+                          <span className="text-outline italic">
+                            Sin cofre asignado
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <div
-                      className={`font-pixel text-sm ${
+
+                  <div className="flex items-center justify-between sm:justify-end gap-4 pl-5 sm:pl-0">
+                    <span className="font-space font-bold text-[10px] text-outline">
+                      {formatDate(t.date)}
+                    </span>
+                    <span
+                      className={`font-space font-bold text-sm ${
                         t.type === "income"
-                          ? "text-accent-emerald"
-                          : "text-accent-ruby"
+                          ? "text-secondary drop-shadow-[0_0_8px_rgba(93,230,255,0.35)]"
+                          : "text-error"
                       }`}
                     >
-                      {t.type === "income" ? "+" : "-"}${t.amount}
-                    </div>
+                      {t.type === "income" ? "+" : "-"}$
+                      {t.amount.toLocaleString("en-US", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}{" "}
+                      G
+                    </span>
                     <button
+                      type="button"
                       onClick={() => deleteTransaction(t.id)}
-                      className="text-text-secondary hover:text-accent-ruby transition-colors opacity-0 group-hover:opacity-100 text-lg"
+                      className="text-outline hover:text-error transition-colors opacity-60 sm:opacity-0 sm:group-hover:opacity-100 text-sm font-space cursor-pointer"
                       title="Borrar"
                     >
                       ✕
                     </button>
                   </div>
-                </li>
+                </div>
               );
             }
 
-            // Grupo
+            // Grouped split transaction
             const isExpanded = expandedGroups.has(item.groupId);
             const total = item.transactions.reduce(
               (acc, t) => acc + t.amount,
@@ -248,35 +339,50 @@ function ContableView({
             const firstTx = item.transactions[0];
 
             return (
-              <li
+              <div
                 key={item.groupId}
-                className="bg-bg-panel-light rounded border border-border-dim overflow-hidden"
+                role="listitem"
+                className={`${rowBg} border border-outline-variant/40 overflow-hidden`}
               >
-                <div className="flex justify-between items-center p-3 group">
+                <div className="group flex flex-col sm:flex-row sm:items-center justify-between p-3 hover:bg-surface-container-high transition-colors gap-2">
                   <button
+                    type="button"
                     onClick={() => toggleGroup(item.groupId)}
-                    className="flex-1 flex items-center gap-2 text-left"
+                    className="flex-1 flex items-center gap-3 text-left min-w-0 cursor-pointer"
                   >
-                    <span className="text-text-secondary text-xs">
-                      {isExpanded ? "▼" : "▶"}
-                    </span>
-                    <div>
-                      <div className="text-text-primary">
-                        {firstTx.description}
+                    <span className="inline-block w-2 h-2 bg-secondary rotate-45 transform shrink-0" />
+                    <div className="flex flex-col min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-space font-bold text-xs sm:text-sm text-on-surface truncate">
+                          {firstTx.description}
+                        </span>
+                        <span className="font-space font-bold text-[10px] px-1.5 py-0.5 bg-secondary text-on-secondary">
+                          MAESTRO
+                        </span>
                       </div>
-                      <div className="text-text-secondary text-xs">
-                        {formatDate(firstTx.date)} ·{" "}
+                      <span className="text-xs text-on-surface-variant mt-0.5">
+                        {isExpanded ? "▼" : "▶"} Distribución aplicada ·{" "}
                         {item.transactions.length} cofres
-                      </div>
+                      </span>
                     </div>
                   </button>
-                  <div className="flex items-center gap-3">
-                    <div className="font-pixel text-sm text-accent-emerald">
-                      +${total.toFixed(2)}
-                    </div>
+
+                  <div className="flex items-center justify-between sm:justify-end gap-4 pl-5 sm:pl-0">
+                    <span className="font-space font-bold text-[10px] text-outline">
+                      {formatDate(firstTx.date)}
+                    </span>
+                    <span className="font-space font-bold text-sm text-secondary drop-shadow-[0_0_8px_rgba(93,230,255,0.4)]">
+                      +$
+                      {total.toLocaleString("en-US", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}{" "}
+                      G
+                    </span>
                     <button
+                      type="button"
                       onClick={() => deleteTransaction(firstTx.id)}
-                      className="text-text-secondary hover:text-accent-ruby transition-colors opacity-0 group-hover:opacity-100 text-lg"
+                      className="text-outline hover:text-error transition-colors opacity-60 sm:opacity-0 sm:group-hover:opacity-100 text-sm font-space cursor-pointer"
                       title="Borrar grupo"
                     >
                       ✕
@@ -285,7 +391,7 @@ function ContableView({
                 </div>
 
                 {isExpanded && (
-                  <div className="border-t border-border-dim bg-bg-deep p-3 space-y-2">
+                  <div className="border-t border-outline-variant/40 bg-surface-container-lowest p-3 space-y-2">
                     {item.transactions.map((t) => {
                       const chest = chests.find((c) => c.id === t.chest_id);
                       return (
@@ -302,29 +408,46 @@ function ContableView({
                                   className="w-5 h-5 object-contain"
                                   style={{ imageRendering: "pixelated" }}
                                 />
-                                <span style={{ color: chest.color }}>
+                                <span
+                                  className="font-space font-bold"
+                                  style={{ color: chest.color }}
+                                >
                                   {chest.name}
                                 </span>
                               </>
                             ) : (
-                              <span className="text-text-secondary italic">
+                              <span className="text-outline italic font-space">
                                 Sin asignar
                               </span>
                             )}
                           </span>
-                          <span className="text-text-primary font-pixel">
-                            +${t.amount.toFixed(2)}
+                          <span className="text-on-surface font-space font-bold">
+                            +${t.amount.toFixed(2)} G
                           </span>
                         </div>
                       );
                     })}
                   </div>
                 )}
-              </li>
+              </div>
             );
           })}
-        </ul>
-      </div>
+        </div>
+
+        {/* Pagination / Show More */}
+        {hiddenCount > 0 && (
+          <button
+            type="button"
+            onClick={() => setShowAll(true)}
+            className="w-full py-2.5 bg-surface-container hover:bg-surface-container-high border border-outline-variant/50 text-on-surface font-space font-bold text-xs tracking-wider text-center transition-colors shadow-inner flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <span>[ MOSTRAR CRÓNICAS ANTERIORES ({hiddenCount} MÁS) ]</span>
+            <span className="material-symbols-outlined text-[16px]">
+              arrow_forward
+            </span>
+          </button>
+        )}
+      </section>
     </div>
   );
 }

@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { useAuth } from "./hooks/useAuth";
-import { useTransactions } from "./hooks/useTransactions";
-import { useChests } from "./hooks/useChests";
+import { useTransactions, type GroupedTransactionInput, type NewTransaction } from "./hooks/useTransactions";
+import { useChests, type NewChest } from "./hooks/useChests";
+import { useDebts, type NewDebt } from "./hooks/useDebts";
+import { usePlayerStats } from "./hooks/usePlayerStats";
+import { useMissions, type MissionActionResult } from "./hooks/useMissions";
+import { useInventory, type InventoryItem, type NewInventoryItem } from "./hooks/useInventory";
+import { useShop, type ShopReward } from "./hooks/useShop";
 import ChestsView from "./components/ChestsView";
 import AuthView from "./components/AuthView";
 import Header from "./components/Header";
@@ -9,7 +14,32 @@ import { Tabs, type TabId } from "./components/Tabs";
 import ContableView from "./components/ContableView";
 import InventarioView from "./components/InventarioView";
 import MisionesView from "./components/MisionesView";
-import { useDebts } from "./hooks/useDebts";
+import ShopView from "./components/ShopView";
+import XpFeedback from "./components/XpFeedback";
+
+function PixelSoulHeart({ className = "w-7 h-7" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      shapeRendering="crispEdges"
+      className={className}
+      aria-hidden="true"
+    >
+      <rect x="2" y="2" width="4" height="2" fill="#ffe285" />
+      <rect x="10" y="2" width="4" height="2" fill="#ffe285" />
+      <rect x="1" y="4" width="6" height="2" fill="#ff3b5c" />
+      <rect x="9" y="4" width="6" height="2" fill="#ff3b5c" />
+      <rect x="1" y="6" width="14" height="3" fill="#ff3b5c" />
+      <rect x="2" y="9" width="12" height="2" fill="#e11d48" />
+      <rect x="4" y="11" width="8" height="2" fill="#e11d48" />
+      <rect x="6" y="13" width="4" height="2" fill="#be123c" />
+      <rect x="2" y="4" width="2" height="2" fill="#ffe285" />
+      <rect x="3" y="5" width="2" height="2" fill="#5de6ff" />
+      <rect x="11" y="5" width="2" height="1" fill="#ffa6b8" />
+    </svg>
+  );
+}
 
 function App() {
   const { user, loading: authLoading } = useAuth();
@@ -17,8 +47,8 @@ function App() {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="font-pixel text-text-gold text-sm animate-pulse">
+      <div className="min-h-screen bg-surface-container-lowest flex items-center justify-center">
+        <div className="font-pixel text-primary text-sm animate-pulse">
           CARGANDO...
         </div>
       </div>
@@ -31,6 +61,7 @@ function App() {
 
   return (
     <AuthenticatedApp
+      userId={user.id}
       userEmail={user.email ?? ""}
       activeTab={activeTab}
       setActiveTab={setActiveTab}
@@ -39,26 +70,41 @@ function App() {
 }
 
 function AuthenticatedApp({
+  userId,
   userEmail,
   activeTab,
   setActiveTab,
 }: {
+  userId: string;
   userEmail: string;
   activeTab: TabId;
   setActiveTab: (t: TabId) => void;
 }) {
+  const [bgmEnabled, setBgmEnabled] = useState(true);
+
   const {
-  transactions,
-  loading,
-  error,
-  addTransaction,
-  addTransactionGroup,
-  deleteTransaction,
-  reload,  // ← Asegurate de tener esto
-  balance,
-  totalIncome,
-  totalExpenses,
-} = useTransactions();
+    stats,
+    xpNext,
+    rankTitle,
+    xpEvents,
+    levelUp,
+    dismissLevelUp,
+    awardXp,
+    spendGold,
+  } = usePlayerStats(userId);
+
+  const {
+    transactions,
+    loading,
+    error,
+    addTransaction,
+    addTransactionGroup,
+    deleteTransaction,
+    reload,
+    balance,
+    totalIncome,
+    totalExpenses,
+  } = useTransactions();
 
   const {
     chests,
@@ -73,47 +119,403 @@ function AuthenticatedApp({
 
   const debts = useDebts();
 
+  const {
+    dueTodayMissions,
+    upcomingMissions,
+    pausedMissions,
+    completedMissions,
+    loading: missionsLoading,
+    error: missionsError,
+    addMission,
+    advanceMission,
+    completeMission,
+    toggleSubtask,
+    togglePauseMission,
+    triggerAutoMissions,
+    deleteMission,
+  } = useMissions(userId);
+
+  const {
+    rewards: shopRewards,
+    loading: shopLoading,
+    addReward: addShopReward,
+    markRedeemed: markShopRewardRedeemed,
+    deleteReward: deleteShopReward,
+  } = useShop(userId);
+
+  const {
+    items: inventoryItems,
+    criticalItems,
+    averageDurability,
+    loading: inventoryLoading,
+    error: inventoryError,
+    addItem,
+    updateItem,
+    recordItemUse,
+    repairItem,
+    deleteItem,
+  } = useInventory(userId);
+
+  async function applyMissionResult(res: MissionActionResult) {
+    if (res.error || (res.xpAwarded <= 0 && res.goldAwarded <= 0)) return;
+    const reason = res.completed
+      ? `Misión completada: ${res.mission?.title ?? ""}`
+      : `Avance en misión: ${res.mission?.title ?? ""}`;
+    await awardXp(res.xpAwarded, reason, res.goldAwarded);
+  }
+
+  async function runAutoTrigger(trigger: "contable_any" | "inventory_repair") {
+    const autoResults = await triggerAutoMissions(trigger);
+    for (const mRes of autoResults) {
+      await applyMissionResult(mRes);
+    }
+  }
+
+  async function handleAddTransaction(input: NewTransaction) {
+    const res = await addTransaction(input);
+    if (!res.error) {
+      await awardXp(15, "Movimiento registrado", 5);
+      await runAutoTrigger("contable_any");
+    }
+    return res;
+  }
+
+  async function handleAddTransactionGroup(input: GroupedTransactionInput) {
+    const res = await addTransactionGroup(input);
+    if (!res.error) {
+      await awardXp(20, "Ingreso repartido en cofres", 10);
+      await runAutoTrigger("contable_any");
+    }
+    return res;
+  }
+
+  async function handleAddChest(input: NewChest) {
+    const res = await addChest(input);
+    if (!res.error) {
+      await awardXp(25, "Nuevo cofre forjado", 10);
+    }
+    return res;
+  }
+
+  async function handleAddDebt(input: NewDebt) {
+    const res = await debts.addDebt(input);
+    if (!res.error) {
+      await awardXp(15, "Pacto registrado", 5);
+      await runAutoTrigger("contable_any");
+    }
+    return res;
+  }
+
+  async function handleAddPayment(
+    debtId: string,
+    amount: number,
+    date: string,
+    notes?: string
+  ) {
+    const res = await debts.addPayment(debtId, amount, date, notes);
+    if (!res.error) {
+      if (res.isSettled) {
+        await awardXp(50, "¡Deuda saldada!", 20);
+      } else {
+        await awardXp(20, "Abono de deuda registrado", 5);
+      }
+      await runAutoTrigger("contable_any");
+    }
+    return res;
+  }
+
+  async function handleAdvanceMission(id: string) {
+    const res = await advanceMission(id, 1);
+    await applyMissionResult(res);
+  }
+
+  async function handleCompleteMission(id: string) {
+    const res = await completeMission(id);
+    await applyMissionResult(res);
+  }
+
+  async function handleToggleSubtask(missionId: string, subtaskId: string) {
+    const res = await toggleSubtask(missionId, subtaskId);
+    await applyMissionResult(res);
+  }
+
+  async function handleTogglePauseMission(id: string) {
+    await togglePauseMission(id);
+  }
+
+  async function handleDeleteMission(id: string) {
+    await deleteMission(id);
+  }
+
+  async function handleAddInventoryItem(input: NewInventoryItem) {
+    const res = await addItem(input);
+    if (!res.error) {
+      await awardXp(10, `Ítem agregado: ${input.name}`, 5);
+    }
+    return res;
+  }
+
+  async function handleUseInventoryItem(id: string) {
+    const res = await recordItemUse(id, 10);
+    if (!res.error && res.item) {
+      await awardXp(5, `Uso registrado: ${res.item.name}`, 0);
+    }
+  }
+
+  async function handleRepairInventoryItem(
+    item: InventoryItem,
+    chestId: string | null,
+    cost: number
+  ) {
+    const res = await repairItem(item.id);
+    if (!res.error) {
+      if (cost > 0 && chestId) {
+        const today = new Date().toISOString().split("T")[0];
+        await addTransaction({
+          type: "expense",
+          amount: cost,
+          description: `Reparación/reposición: ${item.name}`,
+          date: today,
+          chest_id: chestId,
+        });
+      }
+      await awardXp(15, `Ítem restaurado: ${item.name}`, 5);
+      await runAutoTrigger("inventory_repair");
+    }
+  }
+
+  async function handleDeleteInventoryItem(id: string) {
+    await deleteItem(id);
+  }
+
+  async function handleRedeemReward(
+    reward: ShopReward
+  ): Promise<{ error: string | null }> {
+    const res = await spendGold(reward.cost);
+    if (!res.error) {
+      await markShopRewardRedeemed(reward.id);
+    }
+    return res;
+  }
+
+  const debtsWithXp = {
+    ...debts,
+    addDebt: handleAddDebt,
+    addPayment: handleAddPayment,
+  };
+
   return (
-    <div className="min-h-screen p-4 md:p-6 max-w-4xl mx-auto">
-      <Header
-        userEmail={userEmail}
-        balance={balance}
-        totalIncome={totalIncome}
-        totalExpenses={totalExpenses}
+    <div className="bg-surface-container-lowest font-geist text-on-surface antialiased min-h-screen flex flex-col">
+      <XpFeedback
+        events={xpEvents}
+        levelUp={levelUp}
+        onDismissLevelUp={dismissLevelUp}
       />
 
-      <Tabs activeTab={activeTab} onChange={setActiveTab} />
+      {/* Top Fixed HUD Bar */}
+      <header className="fixed top-0 left-0 w-full z-40 bg-surface-container-lowest/90 backdrop-blur-md border-b border-outline-variant/40">
+        <div className="h-16 max-w-7xl mx-auto px-4 lg:px-8 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 sm:gap-4">
+            <PixelSoulHeart className="h-7 w-7 drop-shadow-[0_0_8px_rgba(255,59,92,0.5)]" />
+            <span className="font-space font-bold text-lg tracking-wider text-primary">
+              LIFERPG
+            </span>
+            <div className="hidden md:flex items-center gap-2 pl-3 border-l border-outline-variant/50">
+              <span className="font-space font-bold text-[10px] tracking-widest px-2 py-0.5 bg-surface-container-high text-secondary border border-secondary/30">
+                LV {stats.level} AVENTURERO
+              </span>
+              <span className="font-space font-bold text-[10px] tracking-widest px-2 py-0.5 bg-surface-container-high text-primary border border-primary/30">
+                XP: {stats.xp}/{xpNext}
+              </span>
+            </div>
+          </div>
 
-      <main>
-        {activeTab === "contable" && (
-  <>
-    <ChestsView
-      chests={chests}
-      colors={colors}
-      loading={chestsLoading}
-      error={chestsError}
-      availablePercentage={availablePercentage}
-      addChest={addChest}
-      updateChest={updateChest}
-      deleteChest={deleteChest}
-    />
-    <ContableView
-  transactions={transactions}
-  chests={chests}
-  loading={loading}
-  error={error}
-  addTransaction={addTransaction}
-  addTransactionGroup={addTransactionGroup}
-  deleteTransaction={deleteTransaction}
-  debts={debts}
-  reloadTransactions={reload}
-/>
-  </>
-)}
+          <nav className="hidden lg:flex items-center gap-6">
+            <button
+              type="button"
+              onClick={() => setActiveTab("contable")}
+              className={`font-space text-xs tracking-wider transition-colors cursor-pointer ${
+                activeTab === "contable"
+                  ? "text-primary font-bold border-b-2 border-primary pb-0.5"
+                  : "text-on-surface-variant hover:text-on-surface"
+              }`}
+            >
+              CONTABLE
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("inventario")}
+              className={`font-space text-xs tracking-wider transition-colors cursor-pointer ${
+                activeTab === "inventario"
+                  ? "text-primary font-bold border-b-2 border-primary pb-0.5"
+                  : "text-on-surface-variant hover:text-on-surface"
+              }`}
+            >
+              INVENTARIO
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("misiones")}
+              className={`font-space text-xs tracking-wider transition-colors cursor-pointer ${
+                activeTab === "misiones"
+                  ? "text-primary font-bold border-b-2 border-primary pb-0.5"
+                  : "text-on-surface-variant hover:text-on-surface"
+              }`}
+            >
+              MISIONES
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("tienda")}
+              className={`font-space text-xs tracking-wider transition-colors cursor-pointer ${
+                activeTab === "tienda"
+                  ? "text-primary font-bold border-b-2 border-primary pb-0.5"
+                  : "text-on-surface-variant hover:text-on-surface"
+              }`}
+            >
+              TIENDA
+            </button>
+          </nav>
 
-        {activeTab === "inventario" && <InventarioView />}
-        {activeTab === "misiones" && <MisionesView />}
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              aria-label="Audio Toggle"
+              onClick={() => setBgmEnabled((prev) => !prev)}
+              className="flex items-center gap-1.5 px-2.5 py-1 bg-surface-container border border-outline-variant/60 text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[18px] text-secondary">
+                {bgmEnabled ? "volume_up" : "volume_off"}
+              </span>
+              <span className="font-space font-bold text-[10px] tracking-widest hidden sm:inline text-secondary">
+                BGM: {bgmEnabled ? "ON" : "OFF"}
+              </span>
+            </button>
+            <div
+              className="w-8 h-8 rounded-full bg-primary flex items-center justify-center shadow-[0_0_10px_rgba(255,226,133,0.4)]"
+              title={userEmail}
+            >
+              <span className="material-symbols-outlined text-on-primary text-[18px]">
+                person
+              </span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Neo-Retro Dark World Canvas */}
+      <main className="w-full flex-1 pt-16 bg-surface-container-lowest">
+        <div className="w-full relative px-4 lg:px-8 py-6 flex flex-col items-center overflow-hidden">
+          <div className="absolute inset-0 pointer-events-none opacity-30 bg-[linear-gradient(rgba(18,14,36,0)_50%,rgba(5,4,10,0.75)_50%)] bg-[length:100%_4px] z-0" />
+          <div className="absolute -top-24 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-3xl pointer-events-none mix-blend-screen" />
+          <div className="absolute top-1/2 -right-24 w-80 h-80 bg-secondary/10 rounded-full blur-3xl pointer-events-none mix-blend-screen" />
+          <div className="absolute bottom-10 left-10 w-96 h-96 bg-tertiary-container/10 rounded-full blur-3xl pointer-events-none mix-blend-screen" />
+
+          {/* Centered Master RPG Container */}
+          <div className="w-full max-w-[1024px] flex flex-col gap-6 relative z-10">
+            <Header
+              userEmail={userEmail}
+              balance={balance}
+              totalIncome={totalIncome}
+              totalExpenses={totalExpenses}
+              level={stats.level}
+              xp={stats.xp}
+              xpNext={xpNext}
+              streakDays={stats.streak_days}
+              adventurerGold={stats.adventurer_gold}
+              rankTitle={rankTitle}
+            />
+
+            <Tabs
+              activeTab={activeTab}
+              onChange={setActiveTab}
+              activeMissionsCount={dueTodayMissions.length}
+              adventurerGold={stats.adventurer_gold}
+            />
+
+            {activeTab === "contable" && (
+              <div className="flex flex-col gap-6">
+                <ChestsView
+                  chests={chests}
+                  colors={colors}
+                  loading={chestsLoading}
+                  error={chestsError}
+                  availablePercentage={availablePercentage}
+                  addChest={handleAddChest}
+                  updateChest={updateChest}
+                  deleteChest={deleteChest}
+                />
+                <ContableView
+                  transactions={transactions}
+                  chests={chests}
+                  loading={loading}
+                  error={error}
+                  addTransaction={handleAddTransaction}
+                  addTransactionGroup={handleAddTransactionGroup}
+                  deleteTransaction={deleteTransaction}
+                  debts={debtsWithXp}
+                  reloadTransactions={reload}
+                />
+              </div>
+            )}
+
+            {activeTab === "inventario" && (
+              <InventarioView
+                items={inventoryItems}
+                criticalCount={criticalItems.length}
+                averageDurability={averageDurability}
+                chests={chests}
+                loading={inventoryLoading}
+                error={inventoryError}
+                onAddItem={handleAddInventoryItem}
+                onUpdateItem={updateItem}
+                onUseItem={handleUseInventoryItem}
+                onRepairItem={handleRepairInventoryItem}
+                onDeleteItem={handleDeleteInventoryItem}
+              />
+            )}
+
+            {activeTab === "misiones" && (
+              <MisionesView
+                dueTodayMissions={dueTodayMissions}
+                upcomingMissions={upcomingMissions}
+                pausedMissions={pausedMissions}
+                completedMissions={completedMissions}
+                loading={missionsLoading}
+                error={missionsError}
+                onAddMission={addMission}
+                onAdvanceMission={handleAdvanceMission}
+                onCompleteMission={handleCompleteMission}
+                onToggleSubtask={handleToggleSubtask}
+                onTogglePause={handleTogglePauseMission}
+                onDeleteMission={handleDeleteMission}
+              />
+            )}
+
+            {activeTab === "tienda" && (
+              <ShopView
+                rewards={shopRewards}
+                adventurerGold={stats.adventurer_gold}
+                loading={shopLoading}
+                onAddReward={addShopReward}
+                onRedeemReward={handleRedeemReward}
+                onDeleteReward={deleteShopReward}
+              />
+            )}
+          </div>
+        </div>
       </main>
+
+      {/* Footer */}
+      <footer className="w-full bg-surface-container-lowest border-t border-outline-variant/40 py-4">
+        <div className="max-w-7xl mx-auto px-4 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 font-space font-bold text-[10px] tracking-widest text-on-surface-variant">
+          <div>© 2025 LIFERPG — TUS FINANZAS, TU AVENTURA [V 1.0.4]</div>
+          <div className="flex items-center gap-1.5">
+            <span className="inline-block w-2 h-2 rounded-full bg-secondary animate-pulse" />
+            <span>SERVIDOR: DARK WORLD [ACTIVO]</span>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

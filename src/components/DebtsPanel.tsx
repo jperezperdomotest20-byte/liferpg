@@ -16,7 +16,7 @@ interface DebtsPanelProps {
   totalIOweThem: number;
   chests: Chest[];
   onAddClick: () => void;
-  onPayClick: (debt: Debt) => void;  // ← NUEVO
+  onPayClick: (debt: Debt) => void;
 }
 
 function DebtsPanel({
@@ -55,67 +55,87 @@ function DebtsPanel({
   }
 
   return (
-    <div className="bg-bg-panel border-2 border-border-dim rounded-lg mb-4 overflow-hidden">
-      {/* Header colapsable */}
-      <div className="w-full flex justify-between items-center p-4">
+    <section className="bg-surface-container border border-outline-variant/60 shadow-md overflow-hidden">
+      {/* Header Quest Bar */}
+      <div className="p-3 sm:p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
         <button
+          type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className="flex items-center gap-3 flex-1 text-left hover:opacity-80 transition-opacity"
+          className="flex items-center gap-3 text-left hover:opacity-90 transition-opacity cursor-pointer flex-1"
         >
-          <span className="text-text-secondary text-xs">
-            {isOpen ? "▼" : "▶"}
-          </span>
-          <h2 className="font-pixel text-text-gold text-sm">📜 DEUDAS</h2>
-          {activeDebts.length > 0 && (
-            <span className="bg-accent-ruby/30 text-accent-ruby font-pixel text-xs px-2 py-0.5 rounded">
-              {activeDebts.length}
+          <div className="w-9 h-9 bg-surface-container-highest border border-outline-variant/50 flex items-center justify-center text-primary shrink-0">
+            <span className="material-symbols-outlined text-[20px]">
+              assignment
             </span>
-          )}
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h3 className="font-space font-bold text-xs sm:text-sm tracking-wider text-on-surface">
+                LIBRO DE DEUDAS (PACTOS & PRÉSTAMOS)
+              </h3>
+              {activeDebts.length > 0 && (
+                <span className="bg-error-container text-on-error-container font-space font-bold text-[10px] px-1.5 py-0.5">
+                  {activeDebts.length}
+                </span>
+              )}
+              <span className="font-space text-[10px] text-outline">
+                {isOpen ? "▼" : "▶"}
+              </span>
+            </div>
+            <p className="text-xs text-on-surface-variant">
+              Compromisos financieros pendientes con camaradas
+            </p>
+          </div>
         </button>
 
-        <div className="flex items-center gap-4 text-xs">
-          {totalTheyOweMe > 0 && (
-            <div className="hidden md:block">
-              <span className="text-text-secondary">Te deben: </span>
-              <span className="text-accent-emerald font-pixel">
-                ${totalTheyOweMe.toFixed(0)}
-              </span>
-            </div>
-          )}
-          {totalIOweThem > 0 && (
-            <div className="hidden md:block">
-              <span className="text-text-secondary">Debés: </span>
-              <span className="text-accent-ruby font-pixel">
-                ${totalIOweThem.toFixed(0)}
-              </span>
-            </div>
-          )}
+        <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto justify-end">
+          <div className="flex items-center gap-1.5 bg-surface-container-low border border-outline-variant/40 px-2.5 py-1">
+            <span className="font-space font-bold text-[10px] text-outline">
+              TE DEBEN:
+            </span>
+            <span className="font-space font-bold text-xs text-secondary">
+              ${totalTheyOweMe.toFixed(2)}
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5 bg-surface-container-low border border-outline-variant/40 px-2.5 py-1">
+            <span className="font-space font-bold text-[10px] text-outline">
+              DEBES:
+            </span>
+            <span
+              className={`font-space font-bold text-xs ${
+                totalIOweThem > 0 ? "text-error" : "text-outline"
+              }`}
+            >
+              ${totalIOweThem.toFixed(2)}
+            </span>
+          </div>
           <button
+            type="button"
             onClick={onAddClick}
-            className="bg-bg-deep border-2 border-border-gold text-text-gold rounded px-3 py-1.5 font-pixel text-xs hover:bg-bg-panel-light transition-all"
+            className="px-3 py-1.5 bg-surface-container-high border border-primary/50 text-primary hover:bg-primary hover:text-on-primary font-space font-bold text-[11px] tracking-wider transition-colors cursor-pointer"
           >
-            ➕ NUEVA
+            + NUEVA DEUDA
           </button>
         </div>
       </div>
 
-      {/* Contenido colapsable */}
+      {/* Collapsible Quest Details */}
       {isOpen && (
-        <div className="border-t border-border-dim p-4">
+        <div className="border-t border-outline-variant/50 p-4 bg-surface-container-low">
           {loading && (
-            <div className="text-text-secondary text-sm text-center py-4">
-              Cargando deudas...
+            <div className="text-on-surface-variant font-space text-xs text-center py-4">
+              Cargando pactos y deudas...
             </div>
           )}
 
           {error && (
-            <div className="bg-accent-ruby/20 border border-accent-ruby rounded px-3 py-2 text-accent-ruby text-sm">
-              {error}
+            <div className="bg-error-container/70 border border-error px-3 py-2 text-on-error-container text-xs font-space mb-3">
+              ⚠ {error}
             </div>
           )}
 
           {!loading && activeDebts.length === 0 && debts.length === 0 && (
-            <div className="text-text-secondary text-sm text-center py-6">
+            <div className="text-on-surface-variant text-sm text-center py-6 font-space">
               📭 No hay deudas registradas todavía.
             </div>
           )}
@@ -132,20 +152,20 @@ function DebtsPanel({
             return (
               <div
                 key={personKey}
-                className="mb-3 bg-bg-deep border border-border-dim rounded p-3"
+                className="mb-3 bg-surface-container-lowest border border-outline-variant/50 p-3"
               >
                 <div className="flex justify-between items-center mb-2">
-                  <div className="font-pixel text-text-primary text-xs">
+                  <div className="font-space font-bold text-xs tracking-wider text-on-surface">
                     👤 {personName.toUpperCase()}
                   </div>
-                  <div className="flex items-center gap-3 text-xs">
+                  <div className="flex items-center gap-3 font-space font-bold text-xs">
                     {totalTheyOwe > 0 && (
-                      <span className="text-accent-emerald">
+                      <span className="text-secondary">
                         +${totalTheyOwe.toFixed(2)}
                       </span>
                     )}
                     {totalIOwe > 0 && (
-                      <span className="text-accent-ruby">
+                      <span className="text-error">
                         -${totalIOwe.toFixed(2)}
                       </span>
                     )}
@@ -161,21 +181,23 @@ function DebtsPanel({
                     return (
                       <div
                         key={debt.id}
-                        className="bg-bg-panel-light border border-border-dim rounded p-2"
+                        className="bg-surface-container border border-outline-variant/40 p-2.5"
                       >
-                        <div className="flex justify-between items-start mb-1">
-                          <div className="flex-1">
-                            <div className="text-text-primary text-sm">
+                        <div className="flex justify-between items-start gap-2 mb-1">
+                          <div className="flex-1 min-w-0">
+                            <div className="text-on-surface text-sm font-medium">
                               {debt.description || "Sin descripción"}
                             </div>
-                            <div className="text-text-secondary text-xs flex items-center gap-2 flex-wrap">
+                            <div className="text-on-surface-variant text-xs flex items-center gap-2 flex-wrap mt-0.5">
                               <span>
                                 {debt.direction === "they_owe_me"
                                   ? "Te debe"
                                   : "Le debés"}
                               </span>
                               <span>·</span>
-                              <span>{formatDate(debt.date_started)}</span>
+                              <span className="font-space text-[11px]">
+                                {formatDate(debt.date_started)}
+                              </span>
                               {chest && (
                                 <>
                                   <span>·</span>
@@ -185,25 +207,28 @@ function DebtsPanel({
                                     className="w-4 h-4 object-contain"
                                     style={{ imageRendering: "pixelated" }}
                                   />
-                                  <span style={{ color: chest.color }}>
+                                  <span
+                                    className="font-space font-bold text-[11px]"
+                                    style={{ color: chest.color }}
+                                  >
                                     {chest.name}
                                   </span>
                                 </>
                               )}
                             </div>
                           </div>
-                          <div className="text-right">
+                          <div className="text-right shrink-0">
                             <div
-                              className={`font-pixel text-sm ${
+                              className={`font-space font-bold text-sm ${
                                 debt.direction === "they_owe_me"
-                                  ? "text-accent-emerald"
-                                  : "text-accent-ruby"
+                                  ? "text-secondary"
+                                  : "text-error"
                               }`}
                             >
                               ${pending.toFixed(2)}
                             </div>
                             {debt.amount_paid > 0 && (
-                              <div className="text-text-secondary text-xs">
+                              <div className="text-outline text-[11px] font-space">
                                 de ${debt.amount_total.toFixed(2)}
                               </div>
                             )}
@@ -212,23 +237,24 @@ function DebtsPanel({
 
                         {debt.amount_paid > 0 && (
                           <div className="mt-2">
-                            <div className="w-full h-1.5 bg-bg-deep rounded overflow-hidden">
+                            <div className="w-full h-1.5 bg-surface-container-lowest overflow-hidden">
                               <div
-                                className="h-full bg-accent-gold transition-all"
+                                className="h-full bg-primary transition-all"
                                 style={{ width: `${progress}%` }}
                               />
                             </div>
-                            <div className="text-text-secondary text-xs mt-1 text-right">
+                            <div className="text-outline font-space text-[10px] mt-1 text-right">
                               {progress.toFixed(0)}% pagado
                             </div>
                           </div>
                         )}
                         <button
+                          type="button"
                           onClick={() => onPayClick(debt)}
-                          className="mt-2 w-full bg-bg-deep border border-accent-gold/50 text-accent-gold rounded py-1 text-xs font-pixel hover:bg-accent-gold/10 transition-all"
-                          >
+                          className="mt-2 w-full bg-surface-container-lowest border border-primary/50 text-primary py-1.5 text-xs font-space font-bold tracking-wider hover:bg-primary hover:text-on-primary transition-colors cursor-pointer"
+                        >
                           💰 REGISTRAR PAGO
-                          </button>
+                        </button>
                       </div>
                     );
                   })}
@@ -238,10 +264,11 @@ function DebtsPanel({
           })}
 
           {settledDebts.length > 0 && (
-            <div className="mt-4 pt-3 border-t border-border-dim">
+            <div className="mt-4 pt-3 border-t border-outline-variant/40">
               <button
+                type="button"
                 onClick={() => setShowSettled(!showSettled)}
-                className="w-full flex justify-between items-center text-text-secondary text-xs hover:text-text-primary transition-colors"
+                className="w-full flex justify-between items-center text-on-surface-variant font-space text-xs hover:text-primary transition-colors cursor-pointer"
               >
                 <span>
                   {showSettled ? "▼" : "▶"} Historial ({settledDebts.length}{" "}
@@ -254,18 +281,18 @@ function DebtsPanel({
                   {settledDebts.map((debt) => (
                     <div
                       key={debt.id}
-                      className="flex justify-between items-center bg-bg-deep rounded p-2 opacity-60"
+                      className="flex justify-between items-center bg-surface-container-lowest border border-outline-variant/30 p-2.5 opacity-70"
                     >
                       <div>
-                        <div className="text-text-primary text-sm">
+                        <div className="text-on-surface text-sm">
                           {debt.person_name} -{" "}
                           {debt.description || "Sin descripción"}
                         </div>
-                        <div className="text-text-secondary text-xs">
+                        <div className="text-outline text-xs font-space">
                           {formatDate(debt.date_started)} · Saldada
                         </div>
                       </div>
-                      <div className="font-pixel text-xs text-accent-emerald">
+                      <div className="font-space font-bold text-xs text-secondary">
                         ✓ ${debt.amount_total.toFixed(2)}
                       </div>
                     </div>
@@ -276,7 +303,7 @@ function DebtsPanel({
           )}
         </div>
       )}
-    </div>
+    </section>
   );
 }
 

@@ -9,15 +9,13 @@ interface DebtFormProps {
 }
 
 function DebtForm({ chests, onSubmit, onCancel }: DebtFormProps) {
-  const today = new Date().toISOString().split("T")[0];
-
   const [direction, setDirection] = useState<"they_owe_me" | "i_owe_them">(
     "they_owe_me"
   );
   const [personName, setPersonName] = useState("");
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
-  const [date, setDate] = useState(today);
+  const [date, setDate] = useState(() => new Date().toISOString().split("T")[0]);
   const [selectedChestId, setSelectedChestId] = useState<string | null>(
     chests[0]?.id ?? null
   );
@@ -64,31 +62,30 @@ function DebtForm({ chests, onSubmit, onCancel }: DebtFormProps) {
 
   return (
     <div
-      className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto"
       onClick={onCancel}
     >
       <div
-        className="bg-bg-panel border-2 border-border-gold rounded-lg p-6 w-full max-w-lg my-8"
+        className="bg-surface-container-lowest border-2 border-primary/80 shadow-[0_0_32px_rgba(93,230,255,0.2)] p-6 w-full max-w-lg my-8"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="font-pixel text-text-gold text-sm mb-4">
-          🤝 NUEVA DEUDA
+        <h2 className="font-space font-bold text-primary text-sm tracking-wider mb-4">
+          🤝 NUEVA DEUDA / PACTO
         </h2>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Dirección */}
           <div>
-            <label className="block text-text-secondary text-xs mb-1">
+            <label className="block font-space font-bold text-[10px] tracking-widest text-on-surface-variant mb-1">
               TIPO
             </label>
             <div className="flex gap-2">
               <button
                 type="button"
                 onClick={() => setDirection("they_owe_me")}
-                className={`flex-1 py-2 rounded border-2 text-xs font-pixel transition-all ${
+                className={`flex-1 py-2 border text-xs font-space font-bold transition-all cursor-pointer ${
                   direction === "they_owe_me"
-                    ? "bg-accent-emerald/20 border-accent-emerald text-accent-emerald"
-                    : "bg-bg-deep border-border-dim text-text-secondary"
+                    ? "bg-secondary text-on-secondary border-secondary"
+                    : "bg-surface-container border-outline-variant text-outline"
                 }`}
               >
                 💰 ME DEBEN
@@ -96,10 +93,10 @@ function DebtForm({ chests, onSubmit, onCancel }: DebtFormProps) {
               <button
                 type="button"
                 onClick={() => setDirection("i_owe_them")}
-                className={`flex-1 py-2 rounded border-2 text-xs font-pixel transition-all ${
+                className={`flex-1 py-2 border text-xs font-space font-bold transition-all cursor-pointer ${
                   direction === "i_owe_them"
-                    ? "bg-accent-ruby/20 border-accent-ruby text-accent-ruby"
-                    : "bg-bg-deep border-border-dim text-text-secondary"
+                    ? "bg-error-container text-on-error-container border-error"
+                    : "bg-surface-container border-outline-variant text-outline"
                 }`}
               >
                 💸 DEBO
@@ -107,9 +104,8 @@ function DebtForm({ chests, onSubmit, onCancel }: DebtFormProps) {
             </div>
           </div>
 
-          {/* Nombre */}
           <div>
-            <label className="block text-text-secondary text-xs mb-1">
+            <label className="block font-space font-bold text-[10px] tracking-widest text-on-surface-variant mb-1">
               PERSONA
             </label>
             <input
@@ -118,14 +114,13 @@ function DebtForm({ chests, onSubmit, onCancel }: DebtFormProps) {
               onChange={(e) => setPersonName(e.target.value)}
               placeholder="Ej: Juan"
               maxLength={40}
-              className="w-full bg-bg-deep border-2 border-border-dim rounded px-3 py-2 text-text-primary focus:border-border-gold focus:outline-none"
+              className="w-full bg-surface-container-high border border-outline-variant px-3 py-2 text-sm text-on-surface focus:border-secondary focus:outline-none"
             />
           </div>
 
-          {/* Monto + Fecha */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-text-secondary text-xs mb-1">
+              <label className="block font-space font-bold text-[10px] tracking-widest text-on-surface-variant mb-1">
                 MONTO
               </label>
               <input
@@ -135,26 +130,25 @@ function DebtForm({ chests, onSubmit, onCancel }: DebtFormProps) {
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder="0.00"
-                className="w-full bg-bg-deep border-2 border-border-dim rounded px-3 py-2 text-text-primary focus:border-border-gold focus:outline-none"
+                className="w-full bg-surface-container-high border border-outline-variant px-3 py-2 text-sm font-space text-primary focus:border-secondary focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-text-secondary text-xs mb-1">
+              <label className="block font-space font-bold text-[10px] tracking-widest text-on-surface-variant mb-1">
                 FECHA
               </label>
               <input
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full bg-bg-deep border-2 border-border-dim rounded px-3 py-2 text-text-primary focus:border-border-gold focus:outline-none"
+                className="w-full bg-surface-container-high border border-outline-variant px-3 py-2 text-xs font-space text-on-surface focus:border-secondary focus:outline-none"
               />
             </div>
           </div>
 
-          {/* Descripción */}
           <div>
-            <label className="block text-text-secondary text-xs mb-1">
-              DESCRIPCIÓN <span className="text-text-secondary/60">(opcional)</span>
+            <label className="block font-space font-bold text-[10px] tracking-widest text-on-surface-variant mb-1">
+              DESCRIPCIÓN <span className="opacity-60">(opcional)</span>
             </label>
             <input
               type="text"
@@ -162,13 +156,12 @@ function DebtForm({ chests, onSubmit, onCancel }: DebtFormProps) {
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Ej: Almuerzo, cine..."
               maxLength={100}
-              className="w-full bg-bg-deep border-2 border-border-dim rounded px-3 py-2 text-text-primary focus:border-border-gold focus:outline-none"
+              className="w-full bg-surface-container-high border border-outline-variant px-3 py-2 text-sm text-on-surface focus:border-secondary focus:outline-none"
             />
           </div>
 
-          {/* Selector de cofre */}
           <div>
-            <label className="block text-text-secondary text-xs mb-2">
+            <label className="block font-space font-bold text-[10px] tracking-widest text-on-surface-variant mb-2">
               {direction === "they_owe_me"
                 ? "¿DE QUÉ COFRE SALE EL PRÉSTAMO?"
                 : "¿A QUÉ COFRE ENTRA EL PRÉSTAMO?"}
@@ -181,13 +174,10 @@ function DebtForm({ chests, onSubmit, onCancel }: DebtFormProps) {
                     key={chest.id}
                     type="button"
                     onClick={() => setSelectedChestId(chest.id)}
-                    className={`flex items-center gap-2 px-3 py-2 rounded border-2 transition-all ${
-                      isSelected ? "scale-105" : "opacity-60 hover:opacity-100"
+                    className={`flex items-center gap-2 px-3 py-2 bg-surface-container border-2 transition-all cursor-pointer ${
+                      isSelected ? "scale-[1.03]" : "opacity-60 hover:opacity-100"
                     }`}
-                    style={{
-                      backgroundColor: "#0a0a12",
-                      borderColor: chest.color,
-                    }}
+                    style={{ borderColor: chest.color }}
                   >
                     <img
                       src={chest.icon}
@@ -196,7 +186,7 @@ function DebtForm({ chests, onSubmit, onCancel }: DebtFormProps) {
                       style={{ imageRendering: "pixelated" }}
                     />
                     <span
-                      className="font-pixel text-xs"
+                      className="font-space font-bold text-xs"
                       style={{ color: chest.color }}
                     >
                       {chest.name.toUpperCase()}
@@ -207,10 +197,9 @@ function DebtForm({ chests, onSubmit, onCancel }: DebtFormProps) {
             </div>
           </div>
 
-          {/* Notas */}
           <div>
-            <label className="block text-text-secondary text-xs mb-1">
-              NOTAS <span className="text-text-secondary/60">(opcional)</span>
+            <label className="block font-space font-bold text-[10px] tracking-widest text-on-surface-variant mb-1">
+              NOTAS <span className="opacity-60">(opcional)</span>
             </label>
             <textarea
               value={notes}
@@ -218,13 +207,13 @@ function DebtForm({ chests, onSubmit, onCancel }: DebtFormProps) {
               rows={2}
               maxLength={300}
               placeholder="Cualquier detalle extra..."
-              className="w-full bg-bg-deep border-2 border-border-dim rounded px-3 py-2 text-text-primary focus:border-border-gold focus:outline-none resize-none"
+              className="w-full bg-surface-container-high border border-outline-variant px-3 py-2 text-sm text-on-surface focus:border-secondary focus:outline-none resize-none"
             />
           </div>
 
           {error && (
-            <div className="bg-accent-ruby/20 border border-accent-ruby rounded px-3 py-2 text-accent-ruby text-sm">
-              {error}
+            <div className="bg-error-container/70 border border-error px-3 py-2 text-on-error-container text-xs font-space">
+              ⚠ {error}
             </div>
           )}
 
@@ -232,14 +221,14 @@ function DebtForm({ chests, onSubmit, onCancel }: DebtFormProps) {
             <button
               type="button"
               onClick={onCancel}
-              className="flex-1 bg-bg-deep border-2 border-border-dim text-text-secondary rounded py-2 font-pixel text-xs hover:border-border-gold transition-all"
+              className="flex-1 bg-surface-container border border-outline-variant text-on-surface-variant py-2 font-space font-bold text-xs hover:border-primary cursor-pointer"
             >
               CANCELAR
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 bg-bg-deep border-2 border-border-gold text-text-gold rounded py-2 font-pixel text-xs hover:bg-bg-panel-light disabled:opacity-50 transition-all"
+              className="flex-1 bg-primary text-on-primary py-2 font-space font-bold text-xs tracking-wider hover:brightness-110 disabled:opacity-50 cursor-pointer"
             >
               {loading ? "..." : "CREAR"}
             </button>

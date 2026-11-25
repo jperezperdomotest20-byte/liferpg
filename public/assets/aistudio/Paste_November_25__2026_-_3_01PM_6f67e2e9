@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="es"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "surface-container-highest": "#383246", "on-tertiary-container": "#5b3fa9", "on-tertiary-fixed-variant": "#4f319c", "tertiary": "#e9dfff", "on-error": "#690005", "on-background": "#e8def9", "secondary-fixed": "#a2eeff", "outline-variant": "#4c4635", "on-secondary-container": "#00515d", "on-secondary-fixed-variant": "#004e5a", "surface-tint": "#e7c446", "primary-container": "#e8c547", "primary-fixed": "#ffe07c", "on-tertiary": "#381385", "error-container": "#93000a", "outline": "#98907b", "surface-variant": "#383246", "inverse-surface": "#e8def9", "surface-bright": "#3c364a", "inverse-on-surface": "#332d41", "on-secondary": "#00363e", "surface": "#151023", "error": "#ffb4ab", "on-secondary-fixed": "#001f25", "on-error-container": "#ffdad6", "secondary": "#5de6ff", "surface-container-low": "#1e192b", "secondary-fixed-dim": "#2fd9f4", "surface-container": "#221d30", "surface-container-high": "#2d273b", "on-primary": "#3b2f00", "on-primary-fixed": "#231b00", "surface-container-lowest": "#100b1d", "on-surface-variant": "#cfc6af", "primary-fixed-dim": "#e7c446", "on-primary-fixed-variant": "#564500", "secondary-container": "#00cbe6", "inverse-primary": "#725c00", "on-primary-container": "#655100", "primary": "#ffe285", "tertiary-container": "#cfbeff", "tertiary-fixed-dim": "#cebdff", "on-surface": "#e8def9", "background": "#151023", "surface-dim": "#151023", "tertiary-fixed": "#e8ddff", "on-tertiary-fixed": "#21005e" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "margin": "1rem", "space-sm": "0.5rem", "space-xs": "0.25rem", "space-lg": "1.5rem", "space-xl": "2.5rem", "gutter": "1rem", "space-md": "1rem", "margin-desktop": "2rem", "gutter-desktop": "1.5rem" }, "fontFamily": { "headline-lg-mobile": [ "Space Mono" ], "label-sm": [ "Space Mono" ], "body-lg": [ "Geist" ], "body-md": [ "Geist" ], "headline-xl": [ "Space Mono" ], "label-lg": [ "Space Mono" ], "body-sm": [ "Geist" ], "headline-xl-mobile": [ "Space Mono" ], "headline-md": [ "Space Mono" ], "label-md": [ "Space Mono" ], "headline-lg": [ "Space Mono" ] }, "fontSize": { "headline-lg-mobile": [ "20px", { "lineHeight": "28px", "fontWeight": "700" } ], "label-sm": [ "10px", { "lineHeight": "14px", "letterSpacing": "0.1em", "fontWeight": "700" } ], "body-lg": [ "16px", { "lineHeight": "24px", "fontWeight": "400" } ], "body-md": [ "14px", { "lineHeight": "20px", "fontWeight": "400" } ], "headline-xl": [ "32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" } ], "label-lg": [ "14px", { "lineHeight": "18px", "letterSpacing": "0.05em", "fontWeight": "700" } ], "body-sm": [ "12px", { "lineHeight": "16px", "fontWeight": "400" } ], "headline-xl-mobile": [ "24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "700" } ], "headline-md": [ "18px", { "lineHeight": "24px", "fontWeight": "700" } ], "label-md": [ "12px", { "lineHeight": "16px", "letterSpacing": "0.08em", "fontWeight": "700" } ], "headline-lg": [ "24px", { "lineHeight": "32px", "fontWeight": "700" } ] } } } };</script></head><body class="bg-surface-container-lowest font-body-md text-on-surface antialiased min-h-screen flex flex-col"><header class="fixed top-0 left-0 w-full z-50 bg-surface-container-lowest/90 backdrop-blur-md shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-16 max-w-7xl mx-auto px-margin lg:px-margin-desktop flex items-center justify-between gap-space-md"><div class="flex items-center gap-space-md"><img alt="LIFERPG SOUL Heart Emblem" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/ALJJyrB-dlCZHncjCR3ucQS8qt42DDrPu-ux-oyUSpP8xcYImvJY-PJbAZmmm8OXzt3n9jUkqkmRdP2Fnq2m8mQhrcOChaBnzdT5kYZH58ApB-xOcyazNnYW-IWDqxCrynKjJ055yfd6TnzfYz9U3qvCx-dg_aOPHCyW8PEKLTurmse1UNwGIzNfOXytWuDjRF3-HbzFmH5nAvc6DwmWKcgbKQSWLGLxLR7OotJvuWBCkvM"/><span class="font-headline-md text-headline-md tracking-wider text-primary">LIFERPG</span><div class="hidden md:flex items-center gap-space-sm pl-space-md"><span class="font-label-sm text-label-sm px-space-xs py-0.5 bg-surface-container-high text-secondary">LV 1 AVENTURERO</span><span class="font-label-sm text-label-sm px-space-xs py-0.5 bg-surface-container-high text-primary">ORO: 0G</span></div></div><nav class="hidden lg:flex items-center gap-space-lg" data-active-classes="text-primary font-bold"><a class="font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" data-path="portal-de-acceso" href="#">ACCESO</a><a class="font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" data-path="crear-personaje" href="#">REGISTRO</a><a class="font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" data-path="pergamino-de-ayuda" href="#">GUÍA</a></nav><div class="flex items-center gap-space-md"><button aria-label="Audio Toggle" class="flex items-center gap-space-xs px-space-sm py-1 bg-surface-container text-on-surface hover:bg-surface-container-high hover:text-on-surface transition-colors" type="button"><span class="material-symbols-outlined text-[18px] text-secondary">volume_up</span><span class="font-label-sm text-label-sm hidden sm:inline text-secondary">BGM: ON</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="w-full flex-1 pt-16 bg-surface-container-lowest"><div class="flex flex-col w-full">
+<!-- Atmospheric Neo-Retro Dark World Master Layout -->
+<div class="w-full relative px-margin lg:px-margin-desktop py-space-lg flex flex-col items-center select-none overflow-hidden">
+<!-- Ambient glowing chromatic flares (contained relative to canvas) -->
+<div class="absolute -top-24 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-3xl pointer-events-none mix-blend-screen"></div>
+<div class="absolute top-1/2 -right-24 w-80 h-80 bg-secondary/10 rounded-full blur-3xl pointer-events-none mix-blend-screen"></div>
+<div class="absolute bottom-10 left-10 w-96 h-96 bg-tertiary-container/10 rounded-full blur-3xl pointer-events-none mix-blend-screen"></div>
+<!-- Centered Master RPG Container max-w-5xl (~1024px) -->
+<div class="w-full max-w-[1024px] flex flex-col gap-space-lg relative z-10">
+<!-- ================= 1. HERO STATUS BAR ================= -->
+<section class="w-full bg-surface-container-lowest p-space-md lg:p-space-lg shadow-[0_0_24px_rgba(231,196,70,0.15)] relative">
+<!-- Dual Pixel Framing Accent Inset -->
+<div class="absolute inset-1 bg-transparent pointer-events-none shadow-[inset_0_0_0_1px_rgba(76,70,53,0.4)]"></div>
+<!-- Top Header Strip: Balance + RPG Attributes -->
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-space-md relative z-10">
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="inline-block w-2 h-2 bg-primary"></span>
+<span class="font-label-sm text-label-sm text-outline tracking-widest">ORO TOTAL / BALANCE GREMIAL</span>
+</div>
+<div class="flex flex-wrap items-baseline gap-space-md">
+<span class="font-headline-xl text-headline-xl text-primary tracking-tight font-bold drop-shadow-[0_0_12px_rgba(255,226,133,0.4)]">
+                2,000.00 G
+              </span>
+<div class="flex items-center gap-space-xs bg-surface-container px-space-sm py-0.5 shadow-sm">
+<span class="font-label-sm text-label-sm text-secondary font-bold">+2,000 G</span>
+<span class="font-label-sm text-label-sm text-outline">·</span>
+<span class="font-label-sm text-label-sm text-error font-bold">-0 G</span>
+</div>
+</div>
+</div>
+<!-- RPG Party Badges -->
+<div class="flex flex-wrap items-center gap-space-sm">
+<!-- Soul Level Badge -->
+<div class="flex items-center gap-space-xs px-space-sm py-space-xs bg-surface-container-high shadow-inner">
+<span class="inline-block w-3 h-3 bg-error shadow-[0_0_8px_#ffb4ab] rotate-45 transform"></span>
+<span class="font-label-md text-label-md text-on-surface">LV 3 AVENTURERO</span>
+</div>
+<!-- Streak Flame Badge -->
+<div class="flex items-center gap-space-xs px-space-sm py-space-xs bg-surface-container shadow-inner">
+<span class="material-symbols-outlined text-[16px] text-secondary drop-shadow-[0_0_6px_#5de6ff]" style="font-variation-settings: 'FILL' 1;">local_fire_department</span>
+<span class="font-label-md text-label-md text-secondary">RACHA 7 DÍAS</span>
+</div>
+</div>
+</div>
+<!-- Middle XP Gauge Track -->
+<div class="mt-space-md pt-space-sm relative z-10">
+<div class="flex justify-between items-center mb-space-xs">
+<span class="font-label-sm text-label-sm text-on-surface-variant flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-[14px] text-secondary">bolt</span>
+              EXPERIENCIA (EXP)
+            </span>
+<span class="font-label-sm text-label-sm text-primary">320 / 500 XP [64% HACIA LV 4]</span>
+</div>
+<!-- Retro Segmented Gauge Bar -->
+<div class="w-full h-4 bg-surface-container p-0.5 relative overflow-hidden flex items-center shadow-inner">
+<div class="h-full bg-gradient-to-r from-secondary-container via-secondary to-primary relative transition-all duration-500 shadow-[0_0_12px_rgba(93,230,255,0.6)]" style="width: 64%;">
+<!-- Tick Marks overlay -->
+<div class="absolute inset-0 bg-[repeating-linear-gradient(90deg,transparent,transparent_8px,rgba(21,16,35,0.85)_8px,rgba(21,16,35,0.85)_10px)]"></div>
+</div>
+</div>
+</div>
+<!-- Box Sub-Footer Strip -->
+<div class="mt-space-md pt-space-sm bg-surface-container-low px-space-sm py-space-xs flex flex-wrap items-center justify-between gap-space-sm relative z-10">
+<div class="flex items-center gap-space-sm">
+<div class="w-5 h-5 bg-primary flex items-center justify-center font-label-sm text-on-primary font-bold">K</div>
+<span class="font-label-sm text-label-sm text-on-surface">aventurero@liferpg.local</span>
+<span class="font-label-sm text-label-sm text-outline-variant">|</span>
+<span class="font-label-sm text-label-sm text-tertiary">ROL: CABALLERO DEL TESORO</span>
+</div>
+<button class="font-label-sm text-label-sm text-outline hover:text-error transition-colors" type="button">
+            [ CERRAR SESIÓN ]
+          </button>
+</div>
+</section>
+<!-- ================= 2. NAVIGATION TABS (BATTLE COMMANDS) ================= -->
+<nav aria-label="Comandos Principales" class="grid grid-cols-1 sm:grid-cols-3 gap-space-sm">
+<!-- Tab 1: CONTABLE (Active) -->
+<button class="group relative flex items-center justify-center gap-space-sm py-space-sm px-space-md bg-surface-container-high shadow-[0_0_16px_rgba(231,196,70,0.3)] transition-transform active:translate-y-0.5" type="button">
+<!-- Ruby SOUL heart indicator -->
+<span class="inline-block w-2.5 h-2.5 bg-error shadow-[0_0_8px_#ffb4ab] rotate-45 transform"></span>
+<span class="font-label-lg text-label-lg text-primary tracking-wider">CONTABLE</span>
+<span class="font-label-sm text-label-sm text-on-primary bg-primary px-1.5 py-0.2">ACTIVO</span>
+</button>
+<!-- Tab 2: INVENTARIO (Inactive) -->
+<button class="group flex items-center justify-center gap-space-sm py-space-sm px-space-md bg-surface-container-low hover:bg-surface-container text-outline hover:text-on-surface transition-all active:translate-y-0.5" type="button">
+<span class="material-symbols-outlined text-[16px] text-outline group-hover:text-secondary">inventory_2</span>
+<span class="font-label-lg text-label-lg tracking-wider">INVENTARIO</span>
+</button>
+<!-- Tab 3: MISIONES (Inactive with badge) -->
+<button class="group flex items-center justify-center gap-space-sm py-space-sm px-space-md bg-surface-container-low hover:bg-surface-container text-outline hover:text-on-surface transition-all active:translate-y-0.5" type="button">
+<span class="material-symbols-outlined text-[16px] text-outline group-hover:text-primary">swords</span>
+<span class="font-label-lg text-label-lg tracking-wider">MISIONES</span>
+<span class="font-label-sm text-label-sm text-on-error bg-error px-1 font-bold animate-pulse">!</span>
+</button>
+</nav>
+<!-- ================= 3. SALA DEL TESORO (CHESTS GRID) ================= -->
+<section class="flex flex-col gap-space-md">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-xs bg-surface-container-lowest p-space-sm shadow-sm">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary text-[20px]">stars</span>
+<div>
+<h2 class="font-headline-md text-headline-md text-primary tracking-wide">SALA DEL TESORO</h2>
+<p class="font-label-sm text-label-sm text-on-surface-variant">DISTRIBUCIÓN RECOMENDADA DE BOTÍN [50 / 30 / 20]</p>
+</div>
+</div>
+<button class="self-start sm:self-auto flex items-center gap-space-xs px-space-md py-space-xs bg-surface-container text-secondary hover:bg-surface-container-high transition-colors font-label-md text-label-md" type="button">
+<span class="material-symbols-outlined text-[16px]">add</span>
+            + NUEVO COFRE
+          </button>
+</div>
+<!-- 3-Column Chest Bento Grid -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-space-md">
+<!-- Chest 1: Necesidades (50%) -->
+<article class="bg-surface-container p-space-md flex flex-col justify-between gap-space-md shadow-md transition-transform hover:-translate-y-1 relative group">
+<div class="flex items-start justify-between">
+<div class="w-12 h-12 bg-surface-container-high flex items-center justify-center text-tertiary shadow-inner">
+<!-- Chest Graphic SVG -->
+<svg class="w-7 h-7" fill="currentColor" viewbox="0 0 24 24">
+<path d="M4 4h16v4H4V4zm-2 6h20v10H2V10zm9 2v3h2v-3h-2zM5 2h14v2H5V2z"></path>
+</svg>
+</div>
+<span class="font-label-sm text-label-sm px-space-xs py-0.5 bg-surface-container-highest text-tertiary font-bold tracking-wider">
+                50% ASIGNADO
+              </span>
+</div>
+<div class="flex flex-col gap-space-xs">
+<span class="font-label-sm text-label-sm text-outline">COFRE DE SUSTENTO</span>
+<div class="font-headline-lg text-headline-lg text-on-surface font-bold tracking-tight">
+                $1,000.00 G
+              </div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                Gastos fijos, pociones vitales, forja de refugio y alimentos básicos.
+              </p>
+</div>
+<!-- Segmented Gauge -->
+<div class="flex flex-col gap-1">
+<div class="flex justify-between font-label-sm text-label-sm text-outline">
+<span>ESTADO: SALUDABLE</span>
+<span>50 / 50%</span>
+</div>
+<div class="w-full h-2 bg-surface-container-lowest overflow-hidden">
+<div class="h-full bg-tertiary-container shadow-[0_0_8px_#cfbeff]" style="width: 100%;"></div>
+</div>
+</div>
+</article>
+<!-- Chest 2: Ahorro (30%) -->
+<article class="bg-surface-container p-space-md flex flex-col justify-between gap-space-md shadow-md transition-transform hover:-translate-y-1 relative group">
+<div class="flex items-start justify-between">
+<div class="w-12 h-12 bg-surface-container-high flex items-center justify-center text-primary shadow-inner">
+<!-- Gem Overflowing Chest SVG -->
+<svg class="w-7 h-7" fill="currentColor" viewbox="0 0 24 24">
+<path d="M20 7h-4V5l-2-2h-4L8 5v2H4c-1.1 0-2 .9-2 2v11c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V9c0-1.1-.9-2-2-2zM10 5h4v2h-4V5zm10 15H4V9h16v11zm-9-8h2v4h-2z"></path>
+</svg>
+</div>
+<span class="font-label-sm text-label-sm px-space-xs py-0.5 bg-primary text-on-primary font-bold tracking-wider">
+                30% ASIGNADO
+              </span>
+</div>
+<div class="flex flex-col gap-space-xs">
+<span class="font-label-sm text-label-sm text-outline">CÁMARA RELIQUIA (AHORRO)</span>
+<div class="font-headline-lg text-headline-lg text-primary font-bold tracking-tight">
+                $600.00 G
+              </div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                Fondo para cataclismos, artefactos legendarios e inversiones arcanas.
+              </p>
+</div>
+<!-- Segmented Gauge -->
+<div class="flex flex-col gap-1">
+<div class="flex justify-between font-label-sm text-label-sm text-outline">
+<span>ESTADO: ACUMULANDO</span>
+<span>30 / 30%</span>
+</div>
+<div class="w-full h-2 bg-surface-container-lowest overflow-hidden">
+<div class="h-full bg-primary shadow-[0_0_8px_#ffe285]" style="width: 100%;"></div>
+</div>
+</div>
+</article>
+<!-- Chest 3: Ocio & Recompensas (20%) -->
+<article class="bg-surface-container p-space-md flex flex-col justify-between gap-space-md shadow-md transition-transform hover:-translate-y-1 relative group">
+<div class="flex items-start justify-between">
+<div class="w-12 h-12 bg-surface-container-high flex items-center justify-center text-secondary shadow-inner">
+<!-- Dice & Tankard RPG Sparkle SVG -->
+<svg class="w-7 h-7" fill="currentColor" viewbox="0 0 24 24">
+<path d="M5 3h14v2H5V3zm0 16h14v2H5v-2zm14-14v12H5V5h14zm-4 4h-2V7h2v2zm-4 4H9v-2h2v2zm4 2h-2v-2h2v2z"></path>
+</svg>
+</div>
+<span class="font-label-sm text-label-sm px-space-xs py-0.5 bg-surface-container-highest text-secondary font-bold tracking-wider">
+                20% ASIGNADO
+              </span>
+</div>
+<div class="flex flex-col gap-space-xs">
+<span class="font-label-sm text-label-sm text-outline">BOTÍN DE TABERNA (OCIO)</span>
+<div class="font-headline-lg text-headline-lg text-secondary font-bold tracking-tight">
+                $400.00 G
+              </div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+                Banquete comunal, apuestas de dados, cosméticos y solaz aventurero.
+              </p>
+</div>
+<!-- Segmented Gauge -->
+<div class="flex flex-col gap-1">
+<div class="flex justify-between font-label-sm text-label-sm text-outline">
+<span>ESTADO: DISPONIBLE</span>
+<span>20 / 20%</span>
+</div>
+<div class="w-full h-2 bg-surface-container-lowest overflow-hidden">
+<div class="h-full bg-secondary shadow-[0_0_8px_#5de6ff]" style="width: 100%;"></div>
+</div>
+</div>
+</article>
+</div>
+</section>
+<!-- ================= 4. NUEVA TRANSACCIÓN (ACTION COMMAND PANEL) ================= -->
+<section class="bg-surface-container-low p-space-md lg:p-space-lg shadow-xl relative">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm mb-space-md">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[20px]">swap_horiz</span>
+<h2 class="font-headline-md text-headline-md text-on-surface tracking-wide">REGISTRAR MOVIMIENTO</h2>
+</div>
+<!-- Type Selector Switches -->
+<div class="flex items-center bg-surface-container-lowest p-0.5 shadow-inner">
+<button class="px-space-md py-1 font-label-md text-label-md text-outline hover:text-error transition-all" id="btn-expense" type="button">
+              [ - GASTO ]
+            </button>
+<button class="px-space-md py-1 font-label-md text-label-md bg-secondary text-on-secondary font-bold shadow-[0_0_8px_#5de6ff] transition-all" id="btn-income" type="button">
+              [ + INGRESO ]
+            </button>
+</div>
+</div>
+<form class="flex flex-col gap-space-md" onsubmit="event.preventDefault();">
+<!-- Fields Grid -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
+<!-- Amount Input -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-sm text-label-sm text-on-surface-variant" for="amount">MONTO EN ORO</label>
+<div class="relative flex items-center bg-surface-container-lowest shadow-inner focus-within:ring-1 focus-within:ring-primary">
+<span class="pl-space-sm font-label-md text-label-md text-primary">$</span>
+<input class="w-full bg-transparent px-space-sm py-2 font-label-md text-label-md text-primary placeholder-outline focus:outline-none" id="amount" placeholder="0.00" step="0.01" type="number" value="1000.00"/>
+</div>
+</div>
+<!-- Description Input -->
+<div class="flex flex-col gap-space-xs sm:col-span-1 lg:col-span-2">
+<label class="font-label-sm text-label-sm text-on-surface-variant" for="description">DESCRIPCIÓN DE LA HAZAÑA</label>
+<input class="w-full bg-surface-container-lowest px-space-sm py-2 font-body-md text-body-md text-on-surface placeholder-outline focus:outline-none shadow-inner focus:ring-1 focus:ring-secondary" id="description" placeholder="Ej. Compra de pociones en el mercado..." type="text" value="Paga por Misión en las Catacumbas"/>
+</div>
+<!-- Date Input -->
+<div class="flex flex-col gap-space-xs">
+<label class="font-label-sm text-label-sm text-on-surface-variant" for="date">FECHA REGISTRO</label>
+<input class="w-full bg-surface-container-lowest px-space-sm py-2 font-label-md text-label-md text-on-surface focus:outline-none shadow-inner text-center" id="date" type="text" value="HOY, 24 OCT"/>
+</div>
+</div>
+<!-- Automate Percent Split Toggle Checkbox -->
+<div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-space-sm bg-surface-container p-space-sm">
+<label class="flex items-center gap-space-sm cursor-pointer">
+<!-- Pixel Custom Checkbox -->
+<input checked="" class="hidden peer" id="auto-split-checkbox" type="checkbox"/>
+<div class="w-4 h-4 bg-surface-container-lowest flex items-center justify-center peer-checked:bg-primary shadow-inner">
+<span class="font-label-sm text-label-sm text-on-primary font-bold hidden peer-checked:inline">X</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface">
+                REPARTIR AUTOMÁTICAMENTE SEGÚN PORCENTAJES GREMIALES (50% / 30% / 20%)
+              </span>
+</label>
+<!-- Dynamic Split Projection Preview -->
+<div class="flex items-center gap-space-xs font-label-sm text-label-sm">
+<span class="px-1.5 py-0.5 bg-tertiary-container text-on-tertiary font-bold">$500 Nec</span>
+<span class="px-1.5 py-0.5 bg-primary text-on-primary font-bold">$300 Aho</span>
+<span class="px-1.5 py-0.5 bg-secondary text-on-secondary font-bold">$200 Oci</span>
+</div>
+</div>
+<!-- Confirm Battle Action CTA -->
+<button class="w-full py-space-sm bg-primary text-on-primary font-headline-md text-headline-md tracking-wider flex items-center justify-center gap-space-sm shadow-[0_0_20px_rgba(255,226,133,0.3)] hover:brightness-110 active:translate-y-0.5 transition-all" type="submit">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+<span>[ ✦ REGISTRAR MOVIMIENTO EN EL LIBRO ]</span>
+</button>
+</form>
+</section>
+<!-- ================= 5. DEUDAS & PRESTAMOS (QUEST BAR) ================= -->
+<section class="bg-surface-container p-space-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-space-md shadow-md">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 bg-surface-container-highest flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[20px]">assignment</span>
+</div>
+<div>
+<h3 class="font-label-md text-label-md text-on-surface">LIBRO DE DEUDAS (PACTOS &amp; PRÉSTAMOS)</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Compromisos financieros pendientes con camaradas</p>
+</div>
+</div>
+<div class="flex flex-wrap items-center gap-space-md">
+<div class="flex items-center gap-space-xs bg-surface-container-low px-space-sm py-1">
+<span class="font-label-sm text-label-sm text-outline">TE DEBEN:</span>
+<span class="font-label-md text-label-md text-secondary font-bold">$150.00 (1 AVENTURERO)</span>
+</div>
+<div class="flex items-center gap-space-xs bg-surface-container-low px-space-sm py-1">
+<span class="font-label-sm text-label-sm text-outline">DEBES:</span>
+<span class="font-label-md text-label-md text-outline font-bold">$0.00</span>
+</div>
+<button class="px-space-sm py-1 bg-surface-container-high text-primary hover:bg-primary hover:text-on-primary font-label-sm text-label-sm transition-colors" type="button">
+            + NUEVA DEUDA
+          </button>
+</div>
+</section>
+<!-- ================= 6. LIBRO CONTABLE (CHRONICLE TRANSACTIONS) ================= -->
+<section class="bg-surface-container-lowest p-space-md lg:p-space-lg shadow-xl flex flex-col gap-space-md">
+<!-- Section Header + Filter Chips -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm pb-space-sm shadow-sm">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-secondary text-[20px]">menu_book</span>
+<h2 class="font-headline-md text-headline-md text-on-surface tracking-wide">CRÓNICA DE TRANSACCIONES</h2>
+</div>
+<!-- Quick Filters -->
+<div class="flex items-center gap-space-xs">
+<button class="px-space-sm py-0.5 font-label-sm text-label-sm bg-surface-container-high text-primary font-bold" type="button">
+              [ TODOS ]
+            </button>
+<button class="px-space-sm py-0.5 font-label-sm text-label-sm bg-surface-container text-outline hover:text-on-surface" type="button">
+              INGRESOS
+            </button>
+<button class="px-space-sm py-0.5 font-label-sm text-label-sm bg-surface-container text-outline hover:text-on-surface" type="button">
+              GASTOS
+            </button>
+</div>
+</div>
+<!-- Ledger Entries Feed -->
+<div class="flex flex-col gap-1" role="list">
+<!-- Entry 1: Salario Gremial -->
+<div class="group flex flex-col sm:flex-row sm:items-center justify-between p-space-sm bg-surface-container hover:bg-surface-container-high transition-colors gap-space-sm">
+<div class="flex items-center gap-space-sm min-w-0">
+<!-- Pixel SOUL indicator on hover -->
+<span class="inline-block w-2 h-2 bg-transparent group-hover:bg-error transition-colors rotate-45 transform"></span>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-space-xs">
+<span class="font-label-md text-label-md text-on-surface truncate">Salario Gremial (Ingreso mensual)</span>
+<span class="font-label-sm text-label-sm px-1 bg-secondary text-on-secondary font-bold">MAESTRO</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">
+                  Distribución 50/30/20 aplicada · Cofre Sustento, Cámara y Botín
+                </span>
+</div>
+</div>
+<div class="flex items-center justify-between sm:justify-end gap-space-md">
+<span class="font-label-sm text-label-sm text-outline">24 OCT</span>
+<span class="font-label-lg text-label-lg text-secondary font-bold drop-shadow-[0_0_8px_rgba(93,230,255,0.4)]">
+                +$2,000.00 G
+              </span>
+</div>
+</div>
+<!-- Entry 2: Alquiler Refugio -->
+<div class="group flex flex-col sm:flex-row sm:items-center justify-between p-space-sm bg-surface-container-low hover:bg-surface-container-high transition-colors gap-space-sm">
+<div class="flex items-center gap-space-sm min-w-0">
+<span class="inline-block w-2 h-2 bg-transparent group-hover:bg-error transition-colors rotate-45 transform"></span>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-space-xs">
+<span class="font-label-md text-label-md text-on-surface truncate">Alquiler de Refugio y Herrería</span>
+<span class="font-label-sm text-label-sm px-1 bg-surface-container-highest text-error font-bold">GASTO FIJO</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">
+                  Cofre de Sustento (50%) · Cuota mensual del castillo
+                </span>
+</div>
+</div>
+<div class="flex items-center justify-between sm:justify-end gap-space-md">
+<span class="font-label-sm text-label-sm text-outline">22 OCT</span>
+<span class="font-label-lg text-label-lg text-error font-bold">
+                -$750.00 G
+              </span>
+</div>
+</div>
+<!-- Entry 3: Supermercado del Reino -->
+<div class="group flex flex-col sm:flex-row sm:items-center justify-between p-space-sm bg-surface-container hover:bg-surface-container-high transition-colors gap-space-sm">
+<div class="flex items-center gap-space-sm min-w-0">
+<span class="inline-block w-2 h-2 bg-transparent group-hover:bg-error transition-colors rotate-45 transform"></span>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-space-xs">
+<span class="font-label-md text-label-md text-on-surface truncate">Supermercado del Reino &amp; Raciones</span>
+<span class="font-label-sm text-label-sm px-1 bg-surface-container-highest text-tertiary font-bold">PROVISIÓN</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">
+                  Cofre de Sustento (50%) · Carne de behemoth, hierbas y pan élfico
+                </span>
+</div>
+</div>
+<div class="flex items-center justify-between sm:justify-end gap-space-md">
+<span class="font-label-sm text-label-sm text-outline">20 OCT</span>
+<span class="font-label-lg text-label-lg text-error font-bold">
+                -$180.00 G
+              </span>
+</div>
+</div>
+<!-- Entry 4: Depósito en Cámara de Oro -->
+<div class="group flex flex-col sm:flex-row sm:items-center justify-between p-space-sm bg-surface-container-low hover:bg-surface-container-high transition-colors gap-space-sm">
+<div class="flex items-center gap-space-sm min-w-0">
+<span class="inline-block w-2 h-2 bg-transparent group-hover:bg-error transition-colors rotate-45 transform"></span>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-space-xs">
+<span class="font-label-md text-label-md text-on-surface truncate">Depósito en Cámara de Oro (Ahorro)</span>
+<span class="font-label-sm text-label-sm px-1 bg-surface-container-highest text-primary font-bold">BLINDAJE</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">
+                  Cámara Reliquia (30%) · Traslado a la bóveda arcana inmutable
+                </span>
+</div>
+</div>
+<div class="flex items-center justify-between sm:justify-end gap-space-md">
+<span class="font-label-sm text-label-sm text-outline">18 OCT</span>
+<span class="font-label-lg text-label-lg text-primary font-bold">
+                -$250.00 G
+              </span>
+</div>
+</div>
+<!-- Entry 5: Banquete en la Taberna -->
+<div class="group flex flex-col sm:flex-row sm:items-center justify-between p-space-sm bg-surface-container hover:bg-surface-container-high transition-colors gap-space-sm">
+<div class="flex items-center gap-space-sm min-w-0">
+<span class="inline-block w-2 h-2 bg-transparent group-hover:bg-error transition-colors rotate-45 transform"></span>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-space-xs">
+<span class="font-label-md text-label-md text-on-surface truncate">Banquete en la Taberna con el Gremio</span>
+<span class="font-label-sm text-label-sm px-1 bg-surface-container-highest text-secondary font-bold">SOLAZ</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant truncate">
+                  Botín de Taberna (20%) · Ronda comunal de hidromiel
+                </span>
+</div>
+</div>
+<div class="flex items-center justify-between sm:justify-end gap-space-md">
+<span class="font-label-sm text-label-sm text-outline">15 OCT</span>
+<span class="font-label-lg text-label-lg text-error font-bold">
+                -$65.00 G
+              </span>
+</div>
+</div>
+</div>
+<!-- Pagination Action Link -->
+<button class="w-full py-space-sm bg-surface-container hover:bg-surface-container-high text-on-surface font-label-md text-label-md text-center transition-colors shadow-inner flex items-center justify-center gap-space-xs" type="button">
+<span>[ MOSTRAR CRÓNICAS ANTERIORES (12 MÁS) ]</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</button>
+</section>
+</div>
+</div>
+</div></main><footer class="w-full bg-surface-container-lowest shadow-[0_-1px_8px_rgba(0,0,0,0.04)] py-space-md"><div class="max-w-7xl mx-auto px-margin lg:px-margin-desktop flex flex-col sm:flex-row items-center justify-between gap-space-sm font-label-sm text-label-sm text-on-surface-variant"><div>© 2025 LIFERPG — TUS FINANZAS, TU AVENTURA [V 1.0.4]</div><div class="flex items-center gap-space-xs"><span class="inline-block w-2 h-2 rounded-full bg-secondary animate-pulse"></span><span>SERVIDOR: DARK WORLD [ACTIVO]</span></div></div></footer></body></html>

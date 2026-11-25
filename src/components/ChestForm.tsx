@@ -4,7 +4,6 @@ import type { Chest, ChestColor, NewChest } from "../hooks/useChests";
 interface ChestFormProps {
   colors: ChestColor[];
   availablePercentage: number;
-  // Si viene un chest, es modo edición. Si no, es modo creación.
   chest?: Chest;
   onSubmit: (input: NewChest) => Promise<{ error: string | null }>;
   onDelete?: () => Promise<{ error: string | null }>;
@@ -34,7 +33,6 @@ function ChestForm({
   const [loading, setLoading] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  // Si estamos editando, el porcentaje máximo incluye el actual de este cofre
   const maxPercentage = isEditing
     ? availablePercentage + (chest?.percentage ?? 0)
     : availablePercentage;
@@ -93,34 +91,34 @@ function ChestForm({
 
   return (
     <div
-      className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto"
       onClick={onCancel}
     >
       <div
-        className="bg-bg-panel border-2 border-border-gold rounded-lg p-6 w-full max-w-lg my-8"
+        className="bg-surface-container-lowest border-2 border-primary/80 shadow-[0_0_32px_rgba(93,230,255,0.2)] p-6 w-full max-w-lg my-8"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="font-pixel text-text-gold text-sm mb-4">
+        <h2 className="font-space font-bold text-primary text-sm tracking-wider mb-4">
           {isEditing ? "✏️ EDITAR COFRE" : "✨ NUEVO COFRE"}
         </h2>
 
         {confirmDelete ? (
           <div className="space-y-4">
-            <div className="bg-accent-ruby/20 border-2 border-accent-ruby rounded-lg p-4">
-              <div className="font-pixel text-accent-ruby text-xs mb-2">
+            <div className="bg-error-container/60 border border-error p-4">
+              <div className="font-space font-bold text-error text-xs mb-2">
                 ⚠️ ¿MANDAR AL CEMENTERIO?
               </div>
-              <div className="text-text-secondary text-xs">
-                El cofre <strong>{chest?.name}</strong> va a pasar al Cementerio
-                de Cofres. No se va a poder usar más, pero conserva su
-                historial. Podés restaurarlo después.
+              <div className="text-on-surface-variant text-xs leading-relaxed">
+                El cofre <strong className="text-on-surface">{chest?.name}</strong>{" "}
+                va a pasar al Cementerio de Cofres. No se va a poder usar más,
+                pero conserva su historial.
               </div>
             </div>
             <div className="flex gap-2">
               <button
                 type="button"
                 onClick={() => setConfirmDelete(false)}
-                className="flex-1 bg-bg-deep border-2 border-border-dim text-text-secondary rounded py-2 font-pixel text-xs hover:border-border-gold transition-all"
+                className="flex-1 bg-surface-container border border-outline-variant text-on-surface-variant py-2 font-space font-bold text-xs hover:border-primary cursor-pointer"
               >
                 CANCELAR
               </button>
@@ -128,7 +126,7 @@ function ChestForm({
                 type="button"
                 onClick={handleDelete}
                 disabled={loading}
-                className="flex-1 bg-accent-ruby/20 border-2 border-accent-ruby text-accent-ruby rounded py-2 font-pixel text-xs hover:bg-accent-ruby/30 disabled:opacity-50 transition-all"
+                className="flex-1 bg-error-container border border-error text-on-error-container py-2 font-space font-bold text-xs hover:brightness-110 disabled:opacity-50 cursor-pointer"
               >
                 {loading ? "..." : "SÍ, MANDAR"}
               </button>
@@ -136,9 +134,8 @@ function ChestForm({
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Nombre */}
             <div>
-              <label className="block text-text-secondary text-xs mb-1">
+              <label className="block font-space font-bold text-[10px] tracking-widest text-on-surface-variant mb-1">
                 NOMBRE
               </label>
               <input
@@ -147,13 +144,12 @@ function ChestForm({
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Ej: Viajes"
                 maxLength={30}
-                className="w-full bg-bg-deep border-2 border-border-dim rounded px-3 py-2 text-text-primary focus:border-border-gold focus:outline-none"
+                className="w-full bg-surface-container-high border border-outline-variant px-3 py-2 text-sm text-on-surface focus:border-secondary focus:outline-none"
               />
             </div>
 
-            {/* Porcentaje */}
             <div>
-              <label className="block text-text-secondary text-xs mb-1">
+              <label className="block font-space font-bold text-[10px] tracking-widest text-on-surface-variant mb-1">
                 PORCENTAJE DE CADA INGRESO
               </label>
               <input
@@ -164,22 +160,22 @@ function ChestForm({
                 value={percentage}
                 onChange={(e) => setPercentage(e.target.value)}
                 placeholder="0"
-                className="w-full bg-bg-deep border-2 border-border-dim rounded px-3 py-2 text-text-primary focus:border-border-gold focus:outline-none"
+                className="w-full bg-surface-container-high border border-outline-variant px-3 py-2 text-sm font-space text-primary focus:border-secondary focus:outline-none"
               />
-              <div className="text-text-secondary text-xs mt-1">
+              <div className="text-on-surface-variant text-xs mt-1">
                 Disponible para este cofre:{" "}
-                <span className="text-accent-gold font-pixel">
+                <span className="text-primary font-space font-bold">
                   {maxPercentage}%
                 </span>
               </div>
             </div>
 
-            {/* Selector de color */}
+            {/* User's custom pixel-art chest sprite selector */}
             <div>
-              <label className="block text-text-secondary text-xs mb-2">
-                COLOR
+              <label className="block font-space font-bold text-[10px] tracking-widest text-on-surface-variant mb-2">
+                SPRITE Y COLOR DEL COFRE
               </label>
-              <div className="grid grid-cols-5 md:grid-cols-6 gap-2 max-h-64 overflow-y-auto p-1">
+              <div className="grid grid-cols-5 md:grid-cols-6 gap-2 max-h-64 overflow-y-auto p-1 bg-surface-container-low border border-outline-variant/40">
                 {colors.map((color) => {
                   const isSelected = selectedColor?.id === color.id;
                   return (
@@ -187,11 +183,12 @@ function ChestForm({
                       key={color.id}
                       type="button"
                       onClick={() => setSelectedColor(color)}
-                      className={`aspect-square rounded border-2 p-1 transition-all hover:scale-105 ${
-                        isSelected ? "border-white" : "border-transparent"
-                      }`}
+                      className="aspect-square border-2 p-1.5 transition-all hover:scale-105 bg-surface-container-lowest cursor-pointer"
                       style={{
                         borderColor: isSelected ? "#fff" : color.border_color,
+                        boxShadow: isSelected
+                          ? `0 0 10px ${color.border_color}`
+                          : undefined,
                       }}
                       title={color.name}
                     >
@@ -206,9 +203,12 @@ function ChestForm({
                 })}
               </div>
               {selectedColor && (
-                <div className="text-text-secondary text-xs mt-2">
+                <div className="text-on-surface-variant text-xs mt-2">
                   Seleccionado:{" "}
-                  <span style={{ color: selectedColor.border_color }}>
+                  <span
+                    className="font-space font-bold"
+                    style={{ color: selectedColor.border_color }}
+                  >
                     {selectedColor.name}
                   </span>
                 </div>
@@ -216,8 +216,8 @@ function ChestForm({
             </div>
 
             {error && (
-              <div className="bg-accent-ruby/20 border border-accent-ruby rounded px-3 py-2 text-accent-ruby text-sm">
-                {error}
+              <div className="bg-error-container/70 border border-error px-3 py-2 text-on-error-container text-xs font-space">
+                ⚠ {error}
               </div>
             )}
 
@@ -226,7 +226,7 @@ function ChestForm({
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(true)}
-                  className="bg-accent-ruby/20 border-2 border-accent-ruby text-accent-ruby rounded py-2 px-4 font-pixel text-xs hover:bg-accent-ruby/30 transition-all"
+                  className="bg-error-container/60 border border-error text-on-error-container py-2 px-4 font-space font-bold text-xs hover:bg-error-container cursor-pointer"
                   title="Mandar al Cementerio"
                 >
                   🗑️
@@ -235,14 +235,14 @@ function ChestForm({
               <button
                 type="button"
                 onClick={onCancel}
-                className="flex-1 bg-bg-deep border-2 border-border-dim text-text-secondary rounded py-2 font-pixel text-xs hover:border-border-gold transition-all"
+                className="flex-1 bg-surface-container border border-outline-variant text-on-surface-variant py-2 font-space font-bold text-xs hover:border-primary cursor-pointer"
               >
                 CANCELAR
               </button>
               <button
                 type="submit"
                 disabled={loading}
-                className="flex-1 bg-bg-deep border-2 border-border-gold text-text-gold rounded py-2 font-pixel text-xs hover:bg-bg-panel-light disabled:opacity-50 transition-all"
+                className="flex-1 bg-primary text-on-primary py-2 font-space font-bold text-xs tracking-wider hover:brightness-110 disabled:opacity-50 cursor-pointer"
               >
                 {loading ? "..." : isEditing ? "GUARDAR" : "CREAR"}
               </button>

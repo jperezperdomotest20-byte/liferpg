@@ -18,12 +18,10 @@ function TransactionForm({
   onSubmit,
   onSubmitGroup,
 }: TransactionFormProps) {
-  const today = new Date().toISOString().split("T")[0];
-
   const [type, setType] = useState<"income" | "expense">("expense");
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
-  const [date, setDate] = useState(today);
+  const [date, setDate] = useState(() => new Date().toISOString().split("T")[0]);
   const [selectedChestId, setSelectedChestId] = useState<string | null>(
     chests[0]?.id ?? null
   );
@@ -31,11 +29,14 @@ function TransactionForm({
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  // Total de porcentajes (para validar)
+  const effectiveChestId =
+    selectedChestId && chests.some((c) => c.id === selectedChestId)
+      ? selectedChestId
+      : chests[0]?.id ?? null;
+
   const totalPercentage = chests.reduce((acc, c) => acc + c.percentage, 0);
   const percentagesValid = Math.abs(totalPercentage - 100) < 0.01;
 
-  // Vista previa de la repartición
   const preview = useMemo(() => {
     const parsedAmount = parseFloat(amount);
     if (
@@ -55,7 +56,6 @@ function TransactionForm({
       }));
   }, [amount, type, distributeAutomatically, chests]);
 
-  // Cuánto queda sin asignar (si los porcentajes no suman 100)
   const unassignedAmount = useMemo(() => {
     const parsedAmount = parseFloat(amount);
     if (
@@ -85,8 +85,7 @@ function TransactionForm({
       return;
     }
 
-    // Validaciones según tipo
-    if (type === "expense" && !selectedChestId) {
+    if (type === "expense" && !effectiveChestId) {
       setError("Elegí un cofre de donde sale el gasto");
       return;
     }
@@ -102,36 +101,34 @@ function TransactionForm({
       return;
     }
 
-    if (type === "income" && !distributeAutomatically && !selectedChestId) {
+    if (type === "income" && !distributeAutomatically && !effectiveChestId) {
       setError("Elegí a qué cofre va el ingreso");
       return;
     }
 
     setLoading(true);
 
-    // GASTO: transacción simple
     if (type === "expense") {
       const { error: err } = await onSubmit({
         type: "expense",
         amount: parsedAmount,
         description: description.trim(),
         date,
-        chest_id: selectedChestId,
+        chest_id: effectiveChestId,
       });
       setLoading(false);
       if (err) {
         setError(err);
         return;
       }
-    }
-    // INGRESO repartido: grupo de transacciones
-    else if (distributeAutomatically) {
-      const parts: { amount: number; chest_id: string | null }[] = preview.map((p) => ({
-  amount: p.amount,
-  chest_id: p.chest.id,
-}));
+    } else if (distributeAutomatically) {
+      const parts: { amount: number; chest_id: string | null }[] = preview.map(
+        (p) => ({
+          amount: p.amount,
+          chest_id: p.chest.id,
+        })
+      );
 
-      // Si sobra algo sin asignar, agregamos una parte con chest_id = null
       if (unassignedAmount > 0.01) {
         parts.push({
           amount: unassignedAmount,
@@ -150,15 +147,13 @@ function TransactionForm({
         setError(err);
         return;
       }
-    }
-    // INGRESO específico: transacción simple con cofre
-    else {
+    } else {
       const { error: err } = await onSubmit({
         type: "income",
         amount: parsedAmount,
         description: description.trim(),
         date,
-        chest_id: selectedChestId,
+        chest_id: effectiveChestId,
       });
       setLoading(false);
       if (err) {
@@ -167,242 +162,259 @@ function TransactionForm({
       }
     }
 
-    // Reset
     setAmount("");
     setDescription("");
-    setDate(today);
+    setDate(new Date().toISOString().split("T")[0]);
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="bg-bg-panel border-2 border-border-dim rounded-lg p-4 mb-4"
-    >
-      <h2 className="font-pixel text-text-gold text-xs mb-4">
-        ✍️ NUEVA TRANSACCIÓN
-      </h2>
-
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-        <div className="md:col-span-1">
-          <label className="block text-text-secondary text-xs mb-1">TIPO</label>
-          <div className="flex gap-1">
-            <button
-              type="button"
-              onClick={() => setType("expense")}
-              className={`flex-1 py-2 rounded border-2 text-xs font-pixel transition-all ${
-                type === "expense"
-                  ? "bg-accent-ruby/20 border-accent-ruby text-accent-ruby"
-                  : "bg-bg-deep border-border-dim text-text-secondary"
-              }`}
-            >
-              GASTO
-            </button>
-            <button
-              type="button"
-              onClick={() => setType("income")}
-              className={`flex-1 py-2 rounded border-2 text-xs font-pixel transition-all ${
-                type === "income"
-                  ? "bg-accent-emerald/20 border-accent-emerald text-accent-emerald"
-                  : "bg-bg-deep border-border-dim text-text-secondary"
-              }`}
-            >
-              INGRESO
-            </button>
-          </div>
+    <section className="bg-surface-container-low border border-outline-variant/60 p-4 lg:p-6 shadow-xl relative">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div className="flex items-center gap-2">
+          <span className="material-symbols-outlined text-primary text-[20px]">
+            swap_horiz
+          </span>
+          <h2 className="font-space font-bold text-lg text-on-surface tracking-wide">
+            REGISTRAR MOVIMIENTO
+          </h2>
         </div>
 
-        <div>
-          <label className="block text-text-secondary text-xs mb-1">MONTO</label>
-          <input
-            type="number"
-            step="0.01"
-            min="0"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            required
-            placeholder="0.00"
-            className="w-full bg-bg-deep border-2 border-border-dim rounded px-3 py-2 text-text-primary focus:border-border-gold focus:outline-none"
-          />
-        </div>
-
-        <div className="md:col-span-1">
-          <label className="block text-text-secondary text-xs mb-1">
-            DESCRIPCIÓN
-          </label>
-          <input
-            type="text"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            required
-            placeholder="Ej: Supermercado"
-            className="w-full bg-bg-deep border-2 border-border-dim rounded px-3 py-2 text-text-primary focus:border-border-gold focus:outline-none"
-          />
-        </div>
-
-        <div>
-          <label className="block text-text-secondary text-xs mb-1">FECHA</label>
-          <input
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            required
-            className="w-full bg-bg-deep border-2 border-border-dim rounded px-3 py-2 text-text-primary focus:border-border-gold focus:outline-none"
-          />
+        {/* Type Selector Switches */}
+        <div className="flex items-center bg-surface-container-lowest border border-outline-variant/50 p-0.5 shadow-inner self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => setType("expense")}
+            className={`px-4 py-1 font-space font-bold text-xs tracking-wider transition-all cursor-pointer ${
+              type === "expense"
+                ? "bg-error-container text-on-error-container shadow-[0_0_8px_rgba(255,180,171,0.35)]"
+                : "text-outline hover:text-error"
+            }`}
+          >
+            [ - GASTO ]
+          </button>
+          <button
+            type="button"
+            onClick={() => setType("income")}
+            className={`px-4 py-1 font-space font-bold text-xs tracking-wider transition-all cursor-pointer ${
+              type === "income"
+                ? "bg-secondary text-on-secondary shadow-[0_0_8px_#5de6ff]"
+                : "text-outline hover:text-secondary"
+            }`}
+          >
+            [ + INGRESO ]
+          </button>
         </div>
       </div>
 
-      {/* Toggle de repartición (solo ingresos) */}
-      {type === "income" && chests.length > 0 && (
-        <div className="mt-4 flex items-center gap-3 bg-bg-deep border-2 border-border-dim rounded p-3">
-          <button
-            type="button"
-            onClick={() => setDistributeAutomatically(!distributeAutomatically)}
-            className={`relative w-12 h-6 rounded-full transition-colors ${
-              distributeAutomatically ? "bg-accent-emerald" : "bg-border-dim"
-            }`}
-          >
-            <span
-              className={`absolute top-0.5 w-5 h-5 bg-white rounded-full transition-all ${
-                distributeAutomatically ? "left-6" : "left-0.5"
-              }`}
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        {/* Fields Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="flex flex-col gap-1">
+            <label
+              className="font-space font-bold text-[10px] tracking-widest text-on-surface-variant"
+              htmlFor="tx-amount"
+            >
+              MONTO EN ORO
+            </label>
+            <div className="relative flex items-center bg-surface-container-lowest border border-outline-variant/50 shadow-inner focus-within:border-primary">
+              <span className="pl-3 font-space font-bold text-xs text-primary">
+                $
+              </span>
+              <input
+                id="tx-amount"
+                type="number"
+                step="0.01"
+                min="0"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                required
+                placeholder="0.00"
+                className="w-full bg-transparent px-2.5 py-2 font-space font-bold text-xs text-primary placeholder:text-outline focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1 sm:col-span-1 lg:col-span-2">
+            <label
+              className="font-space font-bold text-[10px] tracking-widest text-on-surface-variant"
+              htmlFor="tx-description"
+            >
+              DESCRIPCIÓN DE LA HAZAÑA
+            </label>
+            <input
+              id="tx-description"
+              type="text"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              required
+              placeholder="Ej. Compra de pociones en el mercado..."
+              className="w-full bg-surface-container-lowest border border-outline-variant/50 px-3 py-2 text-sm text-on-surface placeholder:text-outline focus:outline-none focus:border-secondary shadow-inner"
             />
-          </button>
-          <div className="flex-1">
-            <div className="text-text-primary text-xs font-pixel">
-              REPARTIR SEGÚN PORCENTAJES
-            </div>
-            <div className="text-text-secondary text-xs">
-              {distributeAutomatically
-                ? "El ingreso se reparte entre los cofres"
-                : "Todo el ingreso va a un solo cofre"}
-            </div>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <label
+              className="font-space font-bold text-[10px] tracking-widest text-on-surface-variant"
+              htmlFor="tx-date"
+            >
+              FECHA REGISTRO
+            </label>
+            <input
+              id="tx-date"
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              required
+              className="w-full bg-surface-container-lowest border border-outline-variant/50 px-3 py-2 font-space font-bold text-xs text-on-surface focus:outline-none focus:border-secondary shadow-inner"
+            />
           </div>
         </div>
-      )}
 
-      {/* Aviso de porcentajes inválidos */}
-      {type === "income" &&
-        distributeAutomatically &&
-        chests.length > 0 &&
-        !percentagesValid && (
-          <div className="mt-3 bg-accent-ruby/20 border border-accent-ruby rounded px-3 py-2 text-accent-ruby text-xs">
-            ⚠️ Los porcentajes suman {totalPercentage}%. Ajustalos a 100% para
-            poder repartir.
-          </div>
-        )}
-
-      {/* Vista previa de la repartición */}
-      {type === "income" &&
-        distributeAutomatically &&
-        preview.length > 0 && (
-          <div className="mt-3 bg-bg-deep border-2 border-border-dim rounded p-3">
-            <div className="text-text-secondary text-xs mb-2 font-pixel">
-              📊 VISTA PREVIA
-            </div>
-            <div className="space-y-1">
-              {preview.map((p) => (
-                <div
-                  key={p.chest.id}
-                  className="flex justify-between items-center text-xs"
-                >
-                  <span className="flex items-center gap-2">
-                    <img
-                      src={p.chest.icon}
-                      alt={p.chest.name}
-                      className="w-5 h-5 object-contain"
-                      style={{ imageRendering: "pixelated" }}
-                    />
-                    <span style={{ color: p.chest.color }}>
-                      {p.chest.name}
-                    </span>
-                    <span className="text-text-secondary">
-                      ({p.chest.percentage}%)
-                    </span>
+        {/* Automate Percent Split Toggle (Income only) */}
+        {type === "income" && chests.length > 0 && (
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-surface-container border border-outline-variant/40 p-3">
+            <label className="flex items-center gap-2.5 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={distributeAutomatically}
+                onChange={(e) => setDistributeAutomatically(e.target.checked)}
+                className="sr-only peer"
+              />
+              <div className="w-4 h-4 bg-surface-container-lowest border border-outline-variant peer-checked:bg-primary peer-checked:border-primary flex items-center justify-center shadow-inner shrink-0">
+                {distributeAutomatically && (
+                  <span className="font-space font-bold text-[10px] text-on-primary">
+                    X
                   </span>
-                  <span className="text-text-primary font-pixel">
-                    ${p.amount.toFixed(2)}
-                  </span>
-                </div>
-              ))}
-              {unassignedAmount > 0.01 && (
-                <div className="flex justify-between items-center text-xs border-t border-border-dim pt-1 mt-1">
-                  <span className="text-text-secondary italic">
-                    Sin asignar
-                  </span>
-                  <span className="text-text-secondary font-pixel">
-                    ${unassignedAmount.toFixed(2)}
-                  </span>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-      {/* Selector de cofre (gastos O ingresos sin repartir) */}
-      {(type === "expense" ||
-        (type === "income" && !distributeAutomatically)) &&
-        chests.length > 0 && (
-          <div className="mt-4">
-            <label className="block text-text-secondary text-xs mb-2">
-              {type === "expense"
-                ? "¿DE QUÉ COFRE SALE?"
-                : "¿A QUÉ COFRE VA?"}
+                )}
+              </div>
+              <span className="font-space font-bold text-[10px] tracking-wider text-on-surface">
+                REPARTIR AUTOMÁTICAMENTE SEGÚN PORCENTAJES GREMIALES (
+                {chests.map((c) => `${c.percentage}%`).join(" / ")})
+              </span>
             </label>
-            <div className="flex flex-wrap gap-2">
-              {chests.map((chest) => {
-                const isSelected = selectedChestId === chest.id;
-                return (
-                  <button
-                    key={chest.id}
-                    type="button"
-                    onClick={() => setSelectedChestId(chest.id)}
-                    className={`flex items-center gap-2 px-3 py-2 rounded border-2 transition-all ${
-                      isSelected ? "scale-105" : "opacity-60 hover:opacity-100"
-                    }`}
+
+            {/* Dynamic Split Projection Preview with user's custom chest sprites */}
+            {distributeAutomatically && preview.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 font-space font-bold text-[10px]">
+                {preview.map((p) => (
+                  <span
+                    key={p.chest.id}
+                    className="flex items-center gap-1 px-2 py-0.5 bg-surface-container-lowest border"
                     style={{
-                      backgroundColor: "#0a0a12",
-                      borderColor: chest.color,
+                      borderColor: p.chest.color,
+                      color: p.chest.color,
                     }}
                   >
                     <img
-                      src={chest.icon}
-                      alt={chest.name}
-                      className="w-6 h-6 object-contain"
+                      src={p.chest.icon}
+                      alt={p.chest.name}
+                      className="w-3.5 h-3.5 object-contain"
                       style={{ imageRendering: "pixelated" }}
                     />
-                    <span
-                      className="font-pixel text-xs"
-                      style={{ color: chest.color }}
-                    >
-                      {chest.name.toUpperCase()}
-                    </span>
-                    <span
-                      className="font-pixel text-xs opacity-70"
-                      style={{ color: chest.color }}
-                    >
-                      ${chest.balance.toFixed(0)}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+                    ${p.amount.toFixed(0)} {p.chest.name.slice(0, 4)}
+                  </span>
+                ))}
+                {unassignedAmount > 0.01 && (
+                  <span className="px-2 py-0.5 bg-surface-container-lowest border border-outline-variant text-on-surface-variant">
+                    ${unassignedAmount.toFixed(0)} Sin asignar
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         )}
 
-      {error && (
-        <div className="mt-3 bg-accent-ruby/20 border border-accent-ruby rounded px-3 py-2 text-accent-ruby text-sm">
-          {error}
-        </div>
-      )}
+        {/* Warning if percentages don't sum to 100 */}
+        {type === "income" &&
+          distributeAutomatically &&
+          chests.length > 0 &&
+          !percentagesValid && (
+            <div className="bg-error-container/60 border border-error px-3 py-2 text-on-error-container text-xs font-space">
+              ⚠ Los porcentajes suman {totalPercentage}%. Ajustalos a 100% para poder repartir.
+            </div>
+          )}
 
-      <button
-        type="submit"
-        disabled={loading}
-        className="mt-4 w-full bg-bg-deep border-2 border-border-gold text-text-gold rounded py-2 font-pixel text-xs hover:bg-bg-panel-light disabled:opacity-50 transition-all"
-      >
-        {loading ? "GUARDANDO..." : "➕ REGISTRAR"}
-      </button>
-    </form>
+        {/* Chest Selector (for expense OR manual income) preserving custom chest sprites */}
+        {(type === "expense" ||
+          (type === "income" && !distributeAutomatically)) &&
+          chests.length > 0 && (
+            <div>
+              <label className="block font-space font-bold text-[10px] tracking-widest text-on-surface-variant mb-2">
+                {type === "expense"
+                  ? "¿DE QUÉ COFRE SALE EL GASTO?"
+                  : "¿A QUÉ COFRE ENTRA EL INGRESO?"}
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {chests.map((chest) => {
+                  const isSelected = effectiveChestId === chest.id;
+                  return (
+                    <button
+                      key={chest.id}
+                      type="button"
+                      onClick={() => setSelectedChestId(chest.id)}
+                      className={`flex items-center gap-2 px-3 py-2 bg-surface-container-lowest border-2 transition-all cursor-pointer ${
+                        isSelected
+                          ? "scale-[1.03] shadow-md"
+                          : "opacity-60 hover:opacity-100"
+                      }`}
+                      style={{
+                        borderColor: chest.color,
+                        boxShadow: isSelected
+                          ? `0 0 12px ${chest.color}44`
+                          : undefined,
+                      }}
+                    >
+                      <img
+                        src={chest.icon}
+                        alt={chest.name}
+                        className="w-6 h-6 object-contain"
+                        style={{ imageRendering: "pixelated" }}
+                      />
+                      <span
+                        className="font-space font-bold text-xs tracking-wider"
+                        style={{ color: chest.color }}
+                      >
+                        {chest.name.toUpperCase()}
+                      </span>
+                      <span
+                        className="font-space text-[10px] opacity-80"
+                        style={{ color: chest.color }}
+                      >
+                        ${chest.balance.toFixed(0)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+        {error && (
+          <div className="bg-error-container/70 border border-error px-3 py-2 text-on-error-container text-xs font-space">
+            ⚠ {error}
+          </div>
+        )}
+
+        {/* Confirm Battle Action CTA */}
+        <button
+          type="submit"
+          disabled={loading}
+          className="w-full py-3 bg-primary text-on-primary font-space font-bold text-sm sm:text-base tracking-wider flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(255,226,133,0.3)] hover:brightness-110 active:translate-y-0.5 disabled:opacity-50 transition-all cursor-pointer"
+        >
+          <span
+            className="material-symbols-outlined text-[20px]"
+            style={{ fontVariationSettings: "'FILL' 1" }}
+          >
+            play_arrow
+          </span>
+          <span>
+            {loading
+              ? "GUARDANDO EN EL LIBRO..."
+              : "[ ✦ REGISTRAR MOVIMIENTO EN EL LIBRO ]"}
+          </span>
+        </button>
+      </form>
+    </section>
   );
 }
 
