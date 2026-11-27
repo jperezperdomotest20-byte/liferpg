@@ -7,6 +7,9 @@ import { usePlayerStats } from "./hooks/usePlayerStats";
 import { useMissions, type MissionActionResult } from "./hooks/useMissions";
 import { useInventory, type InventoryItem, type NewInventoryItem } from "./hooks/useInventory";
 import { useShop, type ShopReward } from "./hooks/useShop";
+import { useTraining } from "./hooks/useTraining";
+import { CHARACTER_BUILDS, type TrainingRoutine } from "./utils/trainingBuilds";
+import type { ExerciseLog } from "./utils/trainingDomain";
 import ChestsView from "./components/ChestsView";
 import AuthView from "./components/AuthView";
 import Header from "./components/Header";
@@ -14,6 +17,7 @@ import { Tabs, type TabId } from "./components/Tabs";
 import ContableView from "./components/ContableView";
 import InventarioView from "./components/InventarioView";
 import MisionesView from "./components/MisionesView";
+import EntrenamientoView from "./components/EntrenamientoView";
 import ShopView from "./components/ShopView";
 import XpFeedback from "./components/XpFeedback";
 
@@ -144,6 +148,29 @@ function AuthenticatedApp({
   } = useShop(userId);
 
   const {
+    activeBuild,
+    equippedSubclasses,
+    subclassSessions,
+    bodyWeightKg,
+    customRoutines,
+    logs: trainingLogs,
+    personalRecords,
+    trialCompletions,
+    unlockedTitles,
+    sessionsByBuild,
+    masteryPointsByBuild,
+    loading: trainingLoading,
+    selectBuild,
+    selectSubclass,
+    updateBodyWeightKg,
+    addCustomRoutine,
+    deleteCustomRoutine,
+    getLastExerciseSession,
+    recordWorkoutSession,
+    declareTrialCompleted,
+  } = useTraining(userId);
+
+  const {
     items: inventoryItems,
     criticalItems,
     averageDurability,
@@ -164,7 +191,9 @@ function AuthenticatedApp({
     await awardXp(res.xpAwarded, reason, res.goldAwarded);
   }
 
-  async function runAutoTrigger(trigger: "contable_any" | "inventory_repair") {
+  async function runAutoTrigger(
+    trigger: "contable_any" | "inventory_repair" | "training_any"
+  ) {
     const autoResults = await triggerAutoMissions(trigger);
     for (const mRes of autoResults) {
       await applyMissionResult(mRes);
@@ -298,6 +327,39 @@ function AuthenticatedApp({
     return res;
   }
 
+  async function handleCompleteWorkout(params: {
+    routine: TrainingRoutine;
+    durationSeconds: number;
+    exercisesCompleted: number;
+    exerciseLogs?: ExerciseLog[];
+    bodyWeightKg?: number;
+  }) {
+    const res = await recordWorkoutSession(params);
+    const buildName = CHARACTER_BUILDS[params.routine.build_id].name;
+    await awardXp(
+      res.xpAwarded,
+      `Entrenamiento (${buildName}): ${params.routine.title}`,
+      res.goldAwarded
+    );
+    await runAutoTrigger("training_any");
+    return res;
+  }
+
+  async function handleDeclareTrialCompleted(
+    trialId: string,
+    evidenceNote?: string
+  ): Promise<{ error: string | null }> {
+    const res = await declareTrialCompleted(trialId, evidenceNote);
+    if (!res.error && res.trial) {
+      await awardXp(
+        res.xpAwarded,
+        `Prueba superada: ${res.trial.name}`,
+        res.goldAwarded
+      );
+    }
+    return { error: res.error };
+  }
+
   const debtsWithXp = {
     ...debts,
     addDebt: handleAddDebt,
@@ -356,7 +418,7 @@ function AuthenticatedApp({
             <button
               type="button"
               onClick={() => setActiveTab("misiones")}
-              className={`font-space text-xs tracking-wider transition-colors cursor-pointer ${
+              className={`font-space text-xs tracking-wider transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 activeTab === "misiones"
                   ? "text-primary font-bold border-b-2 border-primary pb-0.5"
                   : "text-on-surface-variant hover:text-on-surface"
@@ -366,8 +428,19 @@ function AuthenticatedApp({
             </button>
             <button
               type="button"
+              onClick={() => setActiveTab("entrenamiento")}
+              className={`font-space text-xs tracking-wider transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                activeTab === "entrenamiento"
+                  ? "text-primary font-bold border-b-2 border-primary pb-0.5"
+                  : "text-on-surface-variant hover:text-on-surface"
+              }`}
+            >
+              ENTRENAMIENTO
+            </button>
+            <button
+              type="button"
               onClick={() => setActiveTab("tienda")}
-              className={`font-space text-xs tracking-wider transition-colors cursor-pointer ${
+              className={`font-space text-xs tracking-wider transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 activeTab === "tienda"
                   ? "text-primary font-bold border-b-2 border-primary pb-0.5"
                   : "text-on-surface-variant hover:text-on-surface"
@@ -489,6 +562,32 @@ function AuthenticatedApp({
                 onToggleSubtask={handleToggleSubtask}
                 onTogglePause={handleTogglePauseMission}
                 onDeleteMission={handleDeleteMission}
+              />
+            )}
+
+            {activeTab === "entrenamiento" && (
+              <EntrenamientoView
+                activeBuild={activeBuild}
+                equippedSubclasses={equippedSubclasses}
+                subclassSessions={subclassSessions}
+                bodyWeightKg={bodyWeightKg}
+                customRoutines={customRoutines}
+                logs={trainingLogs}
+                personalRecords={personalRecords}
+                trialCompletions={trialCompletions}
+                unlockedTitles={unlockedTitles}
+                sessionsByBuild={sessionsByBuild}
+                masteryPointsByBuild={masteryPointsByBuild}
+                loading={trainingLoading}
+                onSelectBuild={selectBuild}
+                onSelectSubclass={selectSubclass}
+                onUpdateBodyWeight={updateBodyWeightKg}
+                onAddRoutine={addCustomRoutine}
+                onDeleteRoutine={deleteCustomRoutine}
+                getLastExerciseSession={getLastExerciseSession}
+                onCompleteWorkout={handleCompleteWorkout}
+                onDeclareTrialCompleted={handleDeclareTrialCompleted}
+                onSendRoutineToMissions={addMission}
               />
             )}
 

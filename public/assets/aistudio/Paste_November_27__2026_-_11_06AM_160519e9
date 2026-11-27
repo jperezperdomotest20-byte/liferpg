@@ -1,0 +1,1260 @@
+```json
+[
+  {
+    "build_id": "guerrero",
+    "subclass_id": "base",
+    "equipment_mode": "con_equipo",
+    "rank": "C",
+    "title": "Guerrero Base - Entrenamiento Combinado de Fuerza",
+    "focus": "Fuerza básica articular y acondicionamiento muscular general con pesos libres",
+    "estimatedMinutes": 40,
+    "recommendedDaysPerWeek": 3,
+    "progressionRule": "Sobrecarga progresiva: Aumento semanal de carga del 2-5% al mantener Borg <= 7 / RIR 2",
+    "source": "Estudio UDCA / Tornyn Serious Fitness; Fundamentos Integrados",
+    "exercises": [
+      {
+        "exercise_id": "press_pecho_plano_barra",
+        "name": "Press de Pecho Plano con Barra",
+        "category": "push",
+        "metric_type": "reps_weight",
+        "is_unilateral": false,
+        "prescription": "3 series x 10 reps (70% 1RM)",
+        "restSeconds": 90,
+        "note": "Tempo 2010 (2s excéntrico, 1s concéntrico) tocando esternón"
+      },
+      {
+        "exercise_id": "jalon_al_pecho_maquina",
+        "name": "Jalón al Pecho Agarre Pronado",
+        "category": "pull",
+        "metric_type": "reps_weight",
+        "is_unilateral": false,
+        "prescription": "3 series x 10 reps",
+        "restSeconds": 90,
+        "note": "Retracción escapular completa y control excéntrico de 2s"
+      },
+      {
+        "exercise_id": "sentadilla_libre_barra",
+        "name": "Sentadilla Libre con Barra",
+        "category": "legs",
+        "metric_type": "reps_weight",
+        "is_unilateral": false,
+        "prescription": "3 series x 10 reps (70% 1RM)",
+        "restSeconds": 90,
+        "note": "Flexión de rodilla >90° con tempo excéntrico de 2s"
+      },
+      {
+        "exercise_id": "plancha_abdominal_isometrica",
+        "name": "Plancha Abdominal Isométrica",
+        "category": "core",
+        "metric_type": "time",
+        "is_unilateral": false,
+        "prescription": "3 series x 45s",
+        "restSeconds": 60,
+        "note": "Co-activación del core manteniendo alineación neutra"
+      }
+    ]
+  },
+  {
+    "build_id": "guerrero",
+    "subclass_id": "base",
+    "equipment_mode": "cero_equipo",
+    "rank": "C",
+    "title": "Guerrero Base Calistenia Suelo/Pared",
+    "focus": "Fuerza y resistencia muscular usando únicamente el cuerpo, suelo y pared",
+    "estimatedMinutes": 40,
+    "recommendedDaysPerWeek": 3,
+    "progressionRule": "Sobrecarga progresiva: Incrementar 1 rep por serie o avanzar a variante con menor ventaja mecánica",
+    "source": "Fundamentos Integrados; NerdFitness Bodyweight Routine",
+    "exercises": [
+      {
+        "exercise_id": "flexiones_suelo",
+        "name": "Flexiones de Pecho en Suelo",
+        "category": "push",
+        "metric_type": "reps_only",
+        "is_unilateral": false,
+        "prescription": "3 series x 12-15 reps",
+        "restSeconds": 90,
+        "note": "Dos tercios del peso corporal como carga; mantener torso rígido"
+      },
+      {
+        "exercise_id": "traccion_deslizamiento_suelo",
+        "name": "Tracción por Deslizamiento en Suelo (Floor Pull)",
+        "category": "pull",
+        "metric_type": "reps_only",
+        "is_unilateral": false,
+        "prescription": "3 series x 10-12 reps",
+        "restSeconds": 90,
+        "note": "En decúbito prono con toalla, traccionar el cuerpo con extensión/aducción de hombro"
+      },
+      {
+        "exercise_id": "sentadilla_libre_peso_corporal",
+        "name": "Sentadilla Peso Corporal",
+        "category": "legs",
+        "metric_type": "reps_only",
+        "is_unilateral": false,
+        "prescription": "3 series x 20 reps",
+        "restSeconds": 60,
+        "note": "Descenso profundo y tempo excéntrico controlado"
+      },
+      {
+        "exercise_id": "plancha_abdominal_suelo",
+        "name": "Plancha Abdominal en Suelo",
+        "category": "core",
+        "metric_type": "time",
+        "is_unilateral": false,
+        "prescription": "3 series x 30s",
+        "restSeconds": 60,
+        "note": "Mantenimiento isométrico de tensión de core"
+      }
+    ]
+  },
+  {
+    "build_id": "guerrero",
+    "subclass_id": "berserker",
+    "equipment_mode": "con_equipo",
+    "rank": "A",
+    "title": "Berserker - Fuerza Máxima y Neuromuscular",
+    "focus": "Desarrollo de fuerza máxima (1-5 reps) mediante tensión mecánica alta y reclutamiento sincrónico",
+    "estimatedMinutes": 60,
+    "recommendedDaysPerWeek": 3,
+    "progressionRule": "Incremento progresivo de kg manteniendo RIR 1-2 o logro de nuevo 1RM estimado",
+    "source": "Estudio UDCA; Fundamentos Integrados; Anes 2026",
+    "exercises": [
+      {
+        "exercise_id": "press_banca_pesado",
+        "name": "Press de Pecho Plano con Barra Pesado",
+        "category": "push",
+        "metric_type": "reps_weight",
+        "is_unilateral": false,
+        "prescription": "5 series x 3-5 reps (>85% 1RM)",
+        "restSeconds": 180,
+        "note": "Tempo 4010 (4s excéntrico para maximizar TUT y adaptaciones neurales)"
+      },
+      {
+        "exercise_id": "remo_con_barra_pesado",
+        "name": "Remo Pesado con Barra",
+        "category": "pull",
+        "metric_type": "reps_weight",
+        "is_unilateral": false,
+        "prescription": "5 series x 5 reps (>80% 1RM)",
+        "restSeconds": 180,
+        "note": "Tracción pura torso inclinado 45° sin impulso"
+      },
+      {
+        "exercise_id": "sentadilla_pesada_barra",
+        "name": "Sentadilla Libre Pesada con Barra",
+        "category": "legs",
+        "metric_type": "reps_weight",
+        "is_unilateral": false,
+        "prescription": "5 series x 3-5 reps (>85% 1RM)",
+        "restSeconds": 180,
+        "note": "Tempo 4010, control excéntrico de 4 segundos"
+      },
+      {
+        "exercise_id": "press_militar_barra",
+        "name": "Press Militar de Pie con Barra",
+        "category": "push",
+        "metric_type": "reps_weight",
+        "is_unilateral": false,
+        "prescription": "4 series x 5 reps",
+        "restSeconds": 150,
+        "note": "Empuje vertical con máxima tensión mecánica del deltoides"
+      }
+    ]
+  },
+  {
+    "build_id": "guerrero",
+    "subclass_id": "berserker",
+    "equipment_mode": "cero_equipo",
+    "rank": "A",
+    "title": "Berserker Cero Equipo - Fuerza Máxima Calisténica",
+    "focus": "Superación de ventaja mecánica y unilateralidad para fuerza máxima en suelo/pared",
+    "estimatedMinutes": 60,
+    "recommendedDaysPerWeek": 3,
+    "progressionRule": "Progresión por reducción de ventaja mecánica (ángulos más verticales/unilateralidad extrema)",
+    "source": "Fundamentos Integrados; Anes 2026",
+    "exercises": [
+      {
+        "exercise_id": "flexiones_en_pino_pared",
+        "name": "Flexiones en Pino contra Pared (Handstand Push-Ups)",
+        "category": "push",
+        "metric_type": "reps_only",
+        "is_unilateral": false,
+        "prescription": "5 series x 3-5 reps",
+        "restSeconds": 180,
+        "note": "Carga vertical casi 100% peso corporal; apoyar pies en pared"
+      },
+      {
+        "exercise_id": "empuje_posterior_pared",
+        "name": "Reverse Plank / Wall Press Posterior contra Pared",
+        "category": "pull",
+        "metric_type": "reps_only",
+        "is_unilateral": false,
+        "prescription": "5 series x 5 reps (sostén 5s en máxima contracción)",
+        "restSeconds": 150,
+        "note": "Presionar codos contra pared para descolgar espalda alta"
+      },
+      {
+        "exercise_id": "pistol_squat_deslizamiento_pared",
+        "name": "Pistol Squat Asistida en Pared",
+        "category": "legs",
+        "metric_type": "reps_only",
+        "is_unilateral": true,
+        "prescription": "4 series x 3-5 reps por pierna",
+        "restSeconds": 180,
+        "note": "Unilateralidad estricta deslizando espalda en pared para máxima carga en cuádriceps"
+      },
+      {
+        "exercise_id": "flexiones_arqueras_suelo",
+        "name": "Flexiones Arqueras en Suelo",
+        "category": "push",
+        "metric_type": "reps_only",
+        "is_unilateral": true,
+        "prescription": "4 series x 5 reps por lado",
+        "restSeconds": 150,
+        "note": "Carga asimétrica aumentando el brazo de palanca"
+      }
+    ]
+  },
+  {
+    "build_id": "guerrero",
+    "subclass_id": "coloso",
+    "equipment_mode": "con_equipo",
+    "rank": "B",
+    "title": "Coloso - Hipertrofia de Alto Volumen",
+    "focus": "Estudio de hipertrofia sarcomérica y sarcoplasmática con volumen acumulado y estrés metabólico",
+    "estimatedMinutes": 50,
+    "recommendedDaysPerWeek": 4,
+    "progressionRule": "Aumento de volumen (series) o carga progresiva dentro de rango RIR 0-1 en ejercicios de aislamiento",
+    "source": "Estudio UDCA; Anes 2026 / BFIT",
+    "exercises": [
+      {
+        "exercise_id": "press_inclinado_mancuernas",
+        "name": "Press Inclinado con Mancuernas",
+        "category": "push",
+        "metric_type": "reps_weight",
+        "is_unilateral": false,
+        "prescription": "4 series x 10-12 reps",
+        "restSeconds": 90,
+        "note": "Énfasis en posición alargada y estiramiento de pectorales"
+      },
+      {
+        "exercise_id": "remo_maquina_cerrado",
+        "name": "Remo en Máquina Agarre Neutral",
+        "category": "pull",
+        "metric_type": "reps_weight",
+        "is_unilateral": false,
+        "prescription": "4 series x 10-12 reps",
+        "restSeconds": 90,
+        "note": "Pausa isométrica de 1s en contracción y tempo 2010"
+      },
+      {
+        "exercise_id": "prensa_cuadriceps_45",
+        "name": "Prensa de Cuádriceps a 45°",
+        "category": "legs",
+        "metric_type": "reps_weight",
+        "is_unilateral": false,
+        "prescription": "4 series x 12-15 reps",
+        "restSeconds": 90,
+        "note": "Alto volumen sin fatiga sistémica limitante"
+      },
+      {
+        "exercise_id": "pec_deck_maquina",
+        "name": "Pec Deck / Aperturas en Máquina",
+        "category": "push",
+        "metric_type": "reps_weight",
+        "is_unilateral": false,
+        "prescription": "3 series x 15 reps (al fallo RIR 0)",
+        "restSeconds": 60,
+        "note": "Aislamiento muscular con acumulación de metabolitos"
+      }
+    ]
+  },
+  {
+    "build_id": "guerrero",
+    "subclass_id": "coloso",
+    "equipment_mode": "cero_equipo",
+    "rank": "B",
+    "title": "Coloso Cero Equipo - Hipertrofia en Suelo y Pared",
+    "focus": "Alto volumen calisténico acumulando repeticiones y estrés metabólico en rango alargado",
+    "estimatedMinutes": 50,
+    "recommendedDaysPerWeek": 4,
+    "progressionRule": "Incremento del número total de repeticiones o reducción de descansos a 60s",
+    "source": "Fundamentos Integrados; Anes 2026",
+    "exercises": [
+      {
+        "exercise_id": "flexiones_diamante_suelo",
+        "name": "Flexiones Diamante en Suelo",
+        "category": "push",
+        "metric_type": "reps_only",
+        "is_unilateral": false,
+        "prescription": "4 series x 15-20 reps",
+        "restSeconds": 75,
+        "note": "Mayor activación tríceps y pectoral en volumen alto"
+      },
+      {
+        "exercise_id": "pull_over_isometrico_suelo",
+        "name": "Pull-Over Isométrico contra Suelo (Superman Retracción)",
+        "category": "pull",
+        "metric_type": "time",
+        "is_unilateral": false,
+        "prescription": "4 series x 30s de máxima tensión",
+        "restSeconds": 60,
+        "note": "Presión continua de codos contra suelo activando dorsal ancho"
+      },
+      {
+        "exercise_id": "sentadilla_sissy_suelo",
+        "name": "Sentadilla Sissy en Suelo",
+        "category": "legs",
+        "metric_type": "reps_only",
+        "is_unilateral": false,
+        "prescription": "4 series x 12-15 reps",
+        "restSeconds": 75,
+        "note": "Carga excéntrica en longitud alargada de rectofemoral"
+      },
+      {
+        "exercise_id": "puente_gluteo_elevado_pared",
+        "name": "Puente de Glúteo Unilateral con Pies en Pared",
+        "category": "legs",
+        "metric_type": "reps_only",
+        "is_unilateral": true,
+        "prescription": "3 series x 15 reps por pierna",
+        "restSeconds": 60,
+        "note": "Aumento del rango de extensión de cadera con pie alto en pared"
+      }
+    ]
+  },
+  {
+    "build_id": "runner",
+    "subclass_id": "base",
+    "equipment_mode": "con_equipo",
+    "rank": "D",
+    "title": "Runner Base - Acondicionamiento Aeróbico de Entrada",
+    "focus": "Adaptación cardiorrespiratoria progresiva y economía de carrera con cinta/bici",
+    "estimatedMinutes": 30,
+    "recommendedDaysPerWeek": 3,
+    "progressionRule": "Aumento de 2-3 minutos de tiempo continuo semanales en Zona 2",
+    "source": "Physical Activity Guidelines ACSM; Fundamentos Integrados",
+    "exercises": [
+      {
+        "exercise_id": "carrera_continua_cinta",
+        "name": "Carrera Continua Suave o Bici Estacionaria",
+        "category": "cardio",
+        "metric_type": "distance_time",
+        "is_unilateral": false,
+        "prescription": "25 min en Zona 2 (60-70% FCmáx)",
+        "restSeconds": 0,
+        "note": "Ritmo conversacional por debajo del primer umbral ventilatorio VT1"
+      },
+      {
+        "exercise_id": "elevacion_talon_maquina",
+        "name": "Elevación de Talón para Sóleo en Máquina",
+        "category": "legs",
+        "metric_type": "reps_weight",
+        "is_unilateral": false,
+        "prescription": "3 series x 15 reps",
+        "restSeconds": 60,
+        "note": "Refuerzo del complejo gastroc-sóleo para impacto"
+      }
+    ]
+  },
+  {
+    "build_id": "runner",
+    "subclass_id": "base",
+    "equipment_mode": "cero_equipo",
+    "rank": "D",
+    "title": "Runner Base Cero Equipo - Fondo Aeróbico al Aire Libre/Suelo",
+    "focus": "Acondicionamiento aeróbico continuo y fuerza del tríceps sural contra pared",
+    "estimatedMinutes": 30,
+    "recommendedDaysPerWeek": 3,
+    "progressionRule": "Mantener la frecuencia cardíaca continua en Zona 2 durante 25-30 minutos",
+    "source": "Physical Activity Guidelines ACSM; Fundamentos Integrados",
+    "exercises": [
+      {
+        "exercise_id": "carrera_continua_al_aire_libre",
+        "name": "Trote Continuo al Aire Libre",
+        "category": "cardio",
+        "metric_type": "distance_time",
+        "is_unilateral": false,
+        "prescription": "25 min continuos (Zona 2)",
+        "restSeconds": 0,
+        "note": "Respiración nasal exclusiva controlando el ritmo aeróbico"
+      },
+      {
+        "exercise_id": "isometria_triceps_sural_pared",
+        "name": "Isometría Tríceps Sural Unilateral en Pared",
+        "category": "legs",
+        "metric_type": "time",
+        "is_unilateral": true,
+        "prescription": "3 series x 35s por pierna",
+        "restSeconds": 45,
+        "note": "Elevación de talón con rodilla flexionada apoyando manos en pared"
+      }
+    ]
+  },
+  {
+    "build_id": "runner",
+    "subclass_id": "velocista",
+    "equipment_mode": "con_equipo",
+    "rank": "B",
+    "title": "Velocista - Potencia Anaeróbica y Sprints",
+    "focus": "Capacidad anaeróbica láctica, sprints de alta intensidad y fuerza explosiva del tren inferior",
+    "estimatedMinutes": 45,
+    "recommendedDaysPerWeek": 3,
+    "progressionRule": "Disminución del tiempo en sprints o aumento del pico de potencia W/kg",
+    "source": "Revue de littérature INSEP 400m; Fundamentos Integrados",
+    "exercises": [
+      {
+        "exercise_id": "sprint_repeticiones_pista",
+        "name": "Sprints de Repetición (100m - 400m)",
+        "category": "cardio",
+        "metric_type": "distance_time",
+        "is_unilateral": false,
+        "prescription": "4 repeticiones x 400m al 90-95% velocidad máx",
+        "restSeconds": 300,
+        "note": "Recuperación incompleta o completa para mantener potencia anaeróbica"
+      },
+      {
+        "exercise_id": "squat_jump_barra",
+        "name": "Squat Jump / Salto con Carga Ligera",
+        "category": "legs",
+        "metric_type": "reps_weight",
+        "is_unilateral": false,
+        "prescription": "4 series x 5 reps (30-50% 1RM)",
+        "restSeconds": 180,
+        "note": "Máxima tasa de desarrollo de fuerza (RFD) y tiempo de contacto mínimo"
+      }
+    ]
+  },
+  {
+    "build_id": "runner",
+    "subclass_id": "velocista",
+    "equipment_mode": "cero_equipo",
+    "rank": "B",
+    "title": "Velocista Cero Equipo - Wall Sprints y Pliometría Reactiva",
+    "focus": "Desarrollo de frecuencia de zancada y potencia explosiva en pared y suelo",
+    "estimatedMinutes": 45,
+    "recommendedDaysPerWeek": 3,
+    "progressionRule": "Mayor frecuencia de cambios de pierna por segundo en Wall Sprints",
+    "source": "Fundamentos Integrados; Apunts Flexibilidad",
+    "exercises": [
+      {
+        "exercise_id": "wall_sprints_inclinado",
+        "name": "Wall Sprints Estacionarios (Manos en Pared 45°)",
+        "category": "cardio",
+        "metric_type": "time",
+        "is_unilateral": false,
+        "prescription": "6 series x 15s a máxima cadencia",
+        "restSeconds": 120,
+        "note": "Aplicación de fuerza horizontal y recobro rápido de pierna libre"
+      },
+      {
+        "exercise_id": "saltos_verticales_cmj",
+        "name": "Saltos Verticales con Contramovimiento (CMJ)",
+        "category": "legs",
+        "metric_type": "reps_only",
+        "is_unilateral": false,
+        "prescription": "5 series x 6 saltos máximos",
+        "restSeconds": 120,
+        "note": "Ciclo estiramiento-acortamiento rápido (<250ms)"
+      }
+    ]
+  },
+  {
+    "build_id": "runner",
+    "subclass_id": "maratonista",
+    "equipment_mode": "con_equipo",
+    "rank": "A",
+    "title": "Maratonista - Fondo Zona 2 y Tolerancia Láctica",
+    "focus": "Capacidad aeróbica de larga duración, biogénesis mitocondrial y eficiencia neuromuscular",
+    "estimatedMinutes": 65,
+    "recommendedDaysPerWeek": 4,
+    "progressionRule": "Incremento progresivo de volumen km/semana manteniendo lactato bajo",
+    "source": "Thèse INSEP 3000m Steeple; Fundamentos Integrados",
+    "exercises": [
+      {
+        "exercise_id": "carrera_fondo_zona2",
+        "name": "Carrera de Fondo Progresiva Zona 2",
+        "category": "cardio",
+        "metric_type": "distance_time",
+        "is_unilateral": false,
+        "prescription": "55 min a 60-70% FCmáx",
+        "restSeconds": 0,
+        "note": "Oxidación de ácidos grasos y biogénesis mitocondrial mediada por PGC-1α"
+      },
+      {
+        "exercise_id": "entrenamiento_fuerza_resistencia",
+        "name": "Prensa de Piernas / Zancadas con Mancuernas",
+        "category": "legs",
+        "metric_type": "reps_weight",
+        "is_unilateral": true,
+        "prescription": "3 series x 20 reps por pierna",
+        "restSeconds": 60,
+        "note": "Mejora de la economía de carrera sin generar hipertrofia excesiva"
+      }
+    ]
+  },
+  {
+    "build_id": "runner",
+    "subclass_id": "maratonista",
+    "equipment_mode": "cero_equipo",
+    "rank": "A",
+    "title": "Maratonista Cero Equipo - Fondo con Apnea Dinámica y Suelo",
+    "focus": "Fondo aeróbico de larga duración combinado con protocolos de respiración hipercápnica",
+    "estimatedMinutes": 65,
+    "recommendedDaysPerWeek": 4,
+    "progressionRule": "Aumento del número de zancadas en apnea espiratoria (de 20 a 40-60 pasos)",
+    "source": "Fundamentos Integrados; Hipoventilación Controlada",
+    "exercises": [
+      {
+        "exercise_id": "carrera_larga_respiracion_nasal",
+        "name": "Carrera de Fondo al Aire Libre con Respiración Nasal",
+        "category": "cardio",
+        "metric_type": "distance_time",
+        "is_unilateral": false,
+        "prescription": "55 min continuos Zona 2",
+        "restSeconds": 0,
+        "note": "Inhalación/exhalación nasal estricta para eficiencia oxigenativa"
+      },
+      {
+        "exercise_id": "apnea_dinamica_carrera",
+        "name": "Bloques de Apnea Dinámica en Carrera Suave",
+        "category": "cardio",
+        "metric_type": "time",
+        "is_unilateral": false,
+        "prescription": "4 bloques x 4 min (retener 4-6s pulmones vacíos cada 3 respiraciones)",
+        "restSeconds": 120,
+        "note": "Estrés hipercápnico controlado para tolerancia de quimiorreceptores"
+      }
+    ]
+  },
+  {
+    "build_id": "asesino",
+    "subclass_id": "base",
+    "equipment_mode": "con_equipo",
+    "rank": "C",
+    "title": "Asesino Base - Agilidad y Peso Corporal",
+    "focus": "Desarrollo de fuerza funcional, equilibrio muscular y coordinación multiarticular",
+    "estimatedMinutes": 40,
+    "recommendedDaysPerWeek": 3,
+    "progressionRule": "Disminución de tiempos de descanso o mayor fluidez técnica en el circuito",
+    "source": "NerdFitness Bodyweight Workout",
+    "exercises": [
+      {
+        "exercise_id": "circuito_zancadas_mancuernas",
+        "name": "Zancadas Caminando con Mancuernas",
+        "category": "legs",
+        "metric_type": "reps_weight",
+        "is_unilateral": true,
+        "prescription": "3 series x 10 reps por pierna",
+        "restSeconds": 60,
+        "note": "Estabilidad unipodal y control dinámico de cadera"
+      },
+      {
+        "exercise_id": "flexiones_elevadas_banco",
+        "name": "Flexiones Elevadas en Banco",
+        "category": "push",
+        "metric_type": "reps_only",
+        "is_unilateral": false,
+        "prescription": "3 series x 12 reps",
+        "restSeconds": 60,
+        "note": "Preparación articular y control de escápulas"
+      },
+      {
+        "exercise_id": "jumping_jacks_cardio",
+        "name": "Jumping Jacks de Alta Cadencia",
+        "category": "cardio",
+        "metric_type": "time",
+        "is_unilateral": false,
+        "prescription": "3 series x 45s",
+        "restSeconds": 30,
+        "note": "Elevación de frecuencia cardíaca e impacto ligero"
+      }
+    ]
+  },
+  {
+    "build_id": "asesino",
+    "subclass_id": "base",
+    "equipment_mode": "cero_equipo",
+    "rank": "C",
+    "title": "Asesino Base Cero Equipo - Agilidad en Suelo y Pared",
+    "focus": "Circuito calisténico continuo sin equipamiento",
+    "estimatedMinutes": 40,
+    "recommendedDaysPerWeek": 3,
+    "progressionRule": "Completar las 3 vueltas del circuito con técnica pulcra sin pausas intermedias",
+    "source": "NerdFitness Bodyweight Workout; Fundamentos Integrados",
+    "exercises": [
+      {
+        "exercise_id": "zancadas_frontales_suelo",
+        "name": "Zancadas Frontales y Reversas en Suelo",
+        "category": "legs",
+        "metric_type": "reps_only",
+        "is_unilateral": true,
+        "prescription": "3 series x 10 reps por pierna",
+        "restSeconds": 45,
+        "note": "Alternar piernas manteniendo torso erguido"
+      },
+      {
+        "exercise_id": "flexiones_pared_suelo",
+        "name": "Flexiones Inclinadas en Pared / Suelo",
+        "category": "push",
+        "metric_type": "reps_only",
+        "is_unilateral": false,
+        "prescription": "3 series x 12-15 reps",
+        "restSeconds": 45,
+        "note": "Ajuste de inclinación según nivel de fuerza"
+      },
+      {
+        "exercise_id": "mountain_climbers_suelo",
+        "name": "Mountain Climbers en Suelo",
+        "category": "core",
+        "metric_type": "time",
+        "is_unilateral": false,
+        "prescription": "3 series x 30s",
+        "restSeconds": 30,
+        "note": "Cadencia rápida manteniendo estabilidad lumbar"
+      }
+    ]
+  },
+  {
+    "build_id": "asesino",
+    "subclass_id": "acrobata",
+    "equipment_mode": "con_equipo",
+    "rank": "B",
+    "title": "Acróbata - Calistenia Avanzada con Anillas/Paralelas",
+    "focus": "Skills de peso corporal, fuerza unilateral extrema y equilibrio neuromuscular",
+    "estimatedMinutes": 55,
+    "recommendedDaysPerWeek": 3,
+    "progressionRule": "Logro de variaciones de menor asistencia o mayor tiempo de sostén en skills",
+    "source": "Fundamentos Integrados; Anes 2026",
+    "exercises": [
+      {
+        "exercise_id": "dominadas_anillas_unilateral",
+        "name": "Dominadas en Anillas / Asistida a Un Brazo",
+        "category": "pull",
+        "metric_type": "reps_only",
+        "is_unilateral": true,
+        "prescription": "4 series x 4-6 reps por brazo",
+        "restSeconds": 120,
+        "note": "Tensión en cadena cinética cerrada con inestabilidad de anillas"
+      },
+      {
+        "exercise_id": "pistol_squats_pesp_libre",
+        "name": "Pistol Squat Libre",
+        "category": "legs",
+        "metric_type": "reps_only",
+        "is_unilateral": true,
+        "prescription": "4 series x 6-8 reps por pierna",
+        "restSeconds": 120,
+        "note": "Equilibrio unipodal, movilidad de tobillo y fuerza en cuádriceps"
+      },
+      {
+        "exercise_id": "flexiones_en_pino_libres",
+        "name": "Flexiones en Pino en Paralelas",
+        "category": "push",
+        "metric_type": "reps_only",
+        "is_unilateral": false,
+        "prescription": "4 series x 5-8 reps",
+        "restSeconds": 150,
+        "note": "Control del centro de gravedad e inversión espacial"
+      }
+    ]
+  },
+  {
+    "build_id": "asesino",
+    "subclass_id": "acrobata",
+    "equipment_mode": "cero_equipo",
+    "rank": "B",
+    "title": "Acróbata Cero Equipo - Equilibrio Unilateral Suelo y Pared",
+    "focus": "Control corporal extremo, apoyos unilaterales y alineación estricta en suelo/pared",
+    "estimatedMinutes": 55,
+    "recommendedDaysPerWeek": 3,
+    "progressionRule": "Mantener la postura sin tocar la pared o aumentar reps unilaterales",
+    "source": "Fundamentos Integrados; Apunts Flexibilidad",
+    "exercises": [
+      {
+        "exercise_id": "flexiones_pseudo_planche_suelo",
+        "name": "Flexiones Pseudo-Planche en Suelo",
+        "category": "push",
+        "metric_type": "reps_only",
+        "is_unilateral": false,
+        "prescription": "4 series x 8-10 reps",
+        "restSeconds": 120,
+        "note": "Inclinación del cuerpo hacia adelante cargando muñecas y deltoides"
+      },
+      {
+        "exercise_id": "isometria_pino_pared_unilateral",
+        "name": "Pino Estático contra Pared con Apoyo Unilateral",
+        "category": "core",
+        "metric_type": "time",
+        "is_unilateral": true,
+        "prescription": "4 series x 20s por lado",
+        "restSeconds": 120,
+        "note": "Transferencia de peso de una mano a otra contra pared"
+      },
+      {
+        "exercise_id": "sentadilla_sissy_unilateral_suelo",
+        "name": "Sentadilla Unilateral Deslizante en Pared",
+        "category": "legs",
+        "metric_type": "reps_only",
+        "is_unilateral": true,
+        "prescription": "4 series x 6-8 reps por pierna",
+        "restSeconds": 90,
+        "note": "Deslizar espalda en pared bajando a una sola pierna con control excéntrico"
+      }
+    ]
+  },
+  {
+    "build_id": "asesino",
+    "subclass_id": "sombrio",
+    "equipment_mode": "con_equipo",
+    "rank": "A",
+    "title": "Sombrío - Pliometría Reactiva y HIIT Explosivo",
+    "focus": "Entrenamiento de potencia máxima reactiva, saltos en profundidad y HIIT metabólico",
+    "estimatedMinutes": 60,
+    "recommendedDaysPerWeek": 4,
+    "progressionRule": "Reducción del tiempo de contacto en suelo (RSI) o incremento de altura de salto",
+    "source": "Estudio Apunts RSI; Fundamentos Integrados",
+    "exercises": [
+      {
+        "exercise_id": "drop_jump_cajon",
+        "name": "Drop Jump desde Cajón (30-45 cm)",
+        "category": "legs",
+        "metric_type": "reps_only",
+        "is_unilateral": false,
+        "prescription": "5 series x 5 saltos",
+        "restSeconds": 150,
+        "note": "Buscar tiempo de contacto mínimo (<200ms) e índice RSI máximo"
+      },
+      {
+        "exercise_id": "hiit_remo_concept2",
+        "name": "Intervalos HIIT en Remo ergómetro",
+        "category": "cardio",
+        "metric_type": "distance_time",
+        "is_unilateral": false,
+        "prescription": "6 intervalos x 30s all-out / 60s descanso",
+        "restSeconds": 60,
+        "note": "Saturación glucolítica y llenado diastólico cardíaco máximo"
+      }
+    ]
+  },
+  {
+    "build_id": "asesino",
+    "subclass_id": "sombrio",
+    "equipment_mode": "cero_equipo",
+    "rank": "A",
+    "title": "Sombrío Cero Equipo - Pliometría Reactiva Pared y Skaters",
+    "focus": "Rechazos explosivos contra pared, saltos laterales y burpees en espacio reducido",
+    "estimatedMinutes": 60,
+    "recommendedDaysPerWeek": 4,
+    "progressionRule": "Aumento de la distancia de salto lateral o velocidad de rechazo en pared",
+    "source": "Fundamentos Integrados; Apunts Flexibilidad",
+    "exercises": [
+      {
+        "exercise_id": "rechazo_pliometrico_pared",
+        "name": "Rechazo Pliométrico con Manos contra Pared",
+        "category": "push",
+        "metric_type": "reps_only",
+        "is_unilateral": false,
+        "prescription": "5 series x 8 rechazos explosivos",
+        "restSeconds": 120,
+        "note": "Dejarse caer hacia pared y empujar explosivamente con contacto mínimo"
+      },
+      {
+        "exercise_id": "skaters_laterales_explosivos",
+        "name": "Skaters Laterales Explosivos en Suelo",
+        "category": "legs",
+        "metric_type": "reps_only",
+        "is_unilateral": true,
+        "prescription": "5 series x 10 saltos por lado",
+        "restSeconds": 90,
+        "note": "Salto lateral unipodal con absorción excéntrica y amortiguación rápida"
+      },
+      {
+        "exercise_id": "burpees_estrictos_suelo",
+        "name": "Burpees Estrictos a Alta Cadencia",
+        "category": "cardio",
+        "metric_type": "reps_only",
+        "is_unilateral": false,
+        "prescription": "4 series x 15 reps",
+        "restSeconds": 60,
+        "note": "Circuito metabólico en suelo de máxima densidad"
+      }
+    ]
+  },
+  {
+    "build_id": "monje",
+    "subclass_id": "base",
+    "equipment_mode": "con_equipo",
+    "rank": "E",
+    "title": "Monje Base - Reacondicionamiento Suave",
+    "focus": "Activación parasimpática básica y reacondicionamiento físico suave",
+    "estimatedMinutes": 20,
+    "recommendedDaysPerWeek": 3,
+    "progressionRule": "Aumentar progresivamente la duración del estado de calma post-sesión",
+    "source": "Physiological Sigh / Harvard Health",
+    "exercises": [
+      {
+        "exercise_id": "caminata_suave_calentamiento",
+        "name": "Caminata Suave de Activación",
+        "category": "cardio",
+        "metric_type": "time",
+        "is_unilateral": false,
+        "prescription": "10 min a paso cómodo",
+        "restSeconds": 0,
+        "note": "Aumento leve de temperatura corporal"
+      },
+      {
+        "exercise_id": "suspiro_fisiologico_guiado",
+        "name": "Suspiro Fisiológico (Physiological Sigh)",
+        "category": "mobility",
+        "metric_type": "time",
+        "is_unilateral": false,
+        "prescription": "3 ciclos de 1 min (2 inhalaciones nasales + 1 exhalación oral larga 6-8s)",
+        "restSeconds": 30,
+        "note": "Reapertura alveolar y freno vagal ultra-rápido sobre el pulso"
+      }
+    ]
+  },
+  {
+    "build_id": "monje",
+    "subclass_id": "base",
+    "equipment_mode": "cero_equipo",
+    "rank": "E",
+    "title": "Monje Base Cero Equipo - Respiración y Movilidad en Suelo",
+    "focus": "Restauración autonómica y movilidad pasiva en suelo",
+    "estimatedMinutes": 20,
+    "recommendedDaysPerWeek": 3,
+    "progressionRule": "Mantener la atención respiratoria continua durante toda la sesión",
+    "source": "Physiological Sigh / Harvard Health",
+    "exercises": [
+      {
+        "exercise_id": "estiramiento_isquiotibiales_suelo",
+        "name": "Estiramiento Pasivo de Isquiotibiales en Suelo",
+        "category": "mobility",
+        "metric_type": "time",
+        "is_unilateral": false,
+        "prescription": "2 series x 30s por pierna",
+        "restSeconds": 20,
+        "note": "Deslizar manos sin rebotar sintiendo tensión sin dolor"
+      },
+      {
+        "exercise_id": "suspiro_fisiologico_suelo",
+        "name": "Suspiro Fisiológico Acostado en Suelo",
+        "category": "mobility",
+        "metric_type": "time",
+        "is_unilateral": false,
+        "prescription": "3 ciclos (doble inhalación nasal + exhalación oral 7s)",
+        "restSeconds": 30,
+        "note": "Descarga de adrenalina y reducción rápida del tono simpático"
+      }
+    ]
+  },
+  {
+    "build_id": "monje",
+    "subclass_id": "meditador",
+    "equipment_mode": "con_equipo",
+    "rank": "B",
+    "title": "Meditador - Descarga Neural y Coherencia Cardíaca",
+    "focus": "Modulación del sistema nervioso autónomo, maximización de HRV y modulación de cortisol",
+    "estimatedMinutes": 45,
+    "recommendedDaysPerWeek": 5,
+    "progressionRule": "Incremento del índice de variabilidad de la frecuencia cardíaca (HRV / LnRMSSD)",
+    "source": "RespiRelax / Coherencia Cardíaca INSEP; A52 Breath Review",
+    "exercises": [
+      {
+        "exercise_id": "coherencia_cardiaca_respirelax",
+        "name": "Respiración de Resonancia / Coherencia Cardíaca 5.5s/5.5s",
+        "category": "mobility",
+        "metric_type": "time",
+        "is_unilateral": false,
+        "prescription": "3 sesiones diarias x 5 min (6 resp/min)",
+        "restSeconds": 0,
+        "note": "Regulación del tono vagal y preservación del eje neuroendocrino post-esfuerzo"
+      },
+      {
+        "exercise_id": "respiracion_cuadrada_box",
+        "name": "Respiración Cuadrada (Box Breathing 4-4-4-4)",
+        "category": "mobility",
+        "metric_type": "time",
+        "is_unilateral": false,
+        "prescription": "5 min (4s inh - 4s ret - 4s exh - 4s ret)",
+        "restSeconds": 0,
+        "note": "Estabilización de noradrenalina en corteza prefrontal manteniendo alerta calma"
+      }
+    ]
+  },
+  {
+    "build_id": "monje",
+    "subclass_id": "meditador",
+    "equipment_mode": "cero_equipo",
+    "rank": "B",
+    "title": "Meditador Cero Equipo - Control Respiratorio en Pared/Suelo",
+    "focus": "Técnicas de desaceleración del flujo nasal y retención en reposo sobre suelo/pared",
+    "estimatedMinutes": 45,
+    "recommendedDaysPerWeek": 5,
+    "progressionRule": "Sensación sostenida de hambre de aire suave con vasodilatación periférica",
+    "source": "Hipoventilación en Reposo; Suspiro Fisiológico",
+    "exercises": [
+      {
+        "exercise_id": "hipoventilacion_reposo_suelo",
+        "name": "Reducción de Volumen Respiratorio en Reposo",
+        "category": "mobility",
+        "metric_type": "time",
+        "is_unilateral": false,
+        "prescription": "2 bloques x 5 min",
+        "restSeconds": 60,
+        "note": "Ralentizar entrada nasal reduciendo volumen 15-20% para generar suave hambre de aire"
+      },
+      {
+        "exercise_id": "suspiro_fisiologico_postura_pared",
+        "name": "Suspiro Fisiológico Sentado contra Pared",
+        "category": "mobility",
+        "metric_type": "time",
+        "is_unilateral": false,
+        "prescription": "5 min intermitentes (doble inhalación nasal + exhalación oral larga)",
+        "restSeconds": 30,
+        "note": "Corte agudo de picos de catecolaminas y relajación muscular"
+      }
+    ]
+  },
+  {
+    "build_id": "monje",
+    "subclass_id": "articulador",
+    "equipment_mode": "con_equipo",
+    "rank": "A",
+    "title": "Articulador - Movilidad Activa y Rango Extremo",
+    "focus": "Facilitación neuromuscular propioceptiva (FNP), elongación dinámica y flexibilidad activa",
+    "estimatedMinutes": 60,
+    "recommendedDaysPerWeek": 4,
+    "progressionRule": "Incremento del rango de movimiento articular (ROM) medido en cm o grados",
+    "source": "Apunts Flexibilidad DYN vs STA; Fundamentos Integrados",
+    "exercises": [
+      {
+        "exercise_id": "flexibilidad_dinamica_secuencia",
+        "name": "Protocolo Dinámico de Flexibilidad (DYN 2s/1s)",
+        "category": "mobility",
+        "metric_type": "time",
+        "is_unilateral": true,
+        "prescription": "8 posiciones x 30s efectivos (2s elongación / 1s cese)",
+        "restSeconds": 20,
+        "note": "Aumento del índice de fuerza reactiva (RSI) e inhibición del reflejo miotático sin pérdida de potencia"
+      },
+      {
+        "exercise_id": "fnp_contraccion_relajacion",
+        "name": "Facilitación Neuromuscular Propioceptiva (FNP)",
+        "category": "mobility",
+        "metric_type": "time",
+        "is_unilateral": true,
+        "prescription": "4 series x (6s isometría + 30s estiramiento pasivo)",
+        "restSeconds": 45,
+        "note": "Inhibición autógena mediante contracción del agonista/antagonista"
+      }
+    ]
+  },
+  {
+    "build_id": "monje",
+    "subclass_id": "articulador",
+    "equipment_mode": "cero_equipo",
+    "rank": "A",
+    "title": "Articulador Cero Equipo - Movilidad Extrema en Pared",
+    "focus": "Aperturas y elongación profunda usando la gravedad y la pared como tope mecánico",
+    "estimatedMinutes": 60,
+    "recommendedDaysPerWeek": 4,
+    "progressionRule": "Mayor apertura de cadera o acercamiento de pelvis a la pared",
+    "source": "Fundamentos Integrados; Apunts Flexibilidad",
+    "exercises": [
+      {
+        "exercise_id": "couch_stretch_angulo_pared",
+        "name": "Couch Stretch en Ángulo Suelo-Pared",
+        "category": "mobility",
+        "metric_type": "time",
+        "is_unilateral": true,
+        "prescription": "3 series x 45s por pierna",
+        "restSeconds": 30,
+        "note": "Estiramiento profundo de psoas-ilíaco y cuádriceps apoyando rodilla en esquina"
+      },
+      {
+        "exercise_id": "pancake_apertura_aductores_pared",
+        "name": "Pancake / Apertura de Aductores Vertical en Pared",
+        "category": "mobility",
+        "metric_type": "time",
+        "is_unilateral": false,
+        "prescription": "4 series x 60s",
+        "restSeconds": 30,
+        "note": "Tumbado boca arriba con piernas extendidas en pared dejando caer peso por gravedad"
+      },
+      {
+        "exercise_id": "apertura_pectoral_contra_pared",
+        "name": "Apertura Pectoral Unilateral en Pared",
+        "category": "mobility",
+        "metric_type": "time",
+        "is_unilateral": true,
+        "prescription": "3 series x 45s por brazo",
+        "restSeconds": 30,
+        "note": "Brazo extendido a 90° apoyado en pared rotando torso paulatinamente"
+      }
+    ]
+  },
+  {
+    "build_id": "paladin",
+    "subclass_id": "base",
+    "equipment_mode": "con_equipo",
+    "rank": "C",
+    "title": "Paladín Base - Fuerza y Estabilidad Integrada",
+    "focus": "Acondicionamiento físico general combinando empujes, tracciones y estabilidad",
+    "estimatedMinutes": 40,
+    "recommendedDaysPerWeek": 3,
+    "progressionRule": "Sobrecarga lineal o incremento de series totales de 3 a 4 por grupo",
+    "source": "Fundamentos Integrados; Estudio UDCA",
+    "exercises": [
+      {
+        "exercise_id": "sentadilla_libre_paladin",
+        "name": "Sentadilla Libre con Barra",
+        "category": "legs",
+        "metric_type": "reps_weight",
+        "is_unilateral": false,
+        "prescription": "3 series x 10 reps",
+        "restSeconds": 90,
+        "note": "Activación en cadena de cuádriceps, glúteos y estabilizadores"
+      },
+      {
+        "exercise_id": "press_pecho_plano_mancuernas",
+        "name": "Press Pecho Plano con Mancuernas",
+        "category": "push",
+        "metric_type": "reps_weight",
+        "is_unilateral": false,
+        "prescription": "3 series x 10 reps",
+        "restSeconds": 90,
+        "note": "Trabajo de estabilizadores escapulares"
+      },
+      {
+        "exercise_id": "remo_maquina_neutral",
+        "name": "Remo en Máquina Agarre Neutral",
+        "category": "pull",
+        "metric_type": "reps_weight",
+        "is_unilateral": false,
+        "prescription": "3 series x 10 reps",
+        "restSeconds": 90,
+        "note": "Equilibrio entre empuje y tracción muscular"
+      }
+    ]
+  },
+  {
+    "build_id": "paladin",
+    "subclass_id": "base",
+    "equipment_mode": "cero_equipo",
+    "rank": "C",
+    "title": "Paladín Base Cero Equipo - Fuerza y Estabilidad Suelo/Pared",
+    "focus": "Acondicionamiento corporal integrado con ejercicios en cadena cerrada",
+    "estimatedMinutes": 40,
+    "recommendedDaysPerWeek": 3,
+    "progressionRule": "Aumentar 2 repeticiones por serie manteniendo control técnico",
+    "source": "Fundamentos Integrados; NerdFitness",
+    "exercises": [
+      {
+        "exercise_id": "flexiones_suelo_paladin",
+        "name": "Flexiones Convencionales en Suelo",
+        "category": "push",
+        "metric_type": "reps_only",
+        "is_unilateral": false,
+        "prescription": "3 series x 12 reps",
+        "restSeconds": 75,
+        "note": "Co-activación de core y cintura escapular"
+      },
+      {
+        "exercise_id": "floor_pull_isometria_suelo",
+        "name": "Floor Pull / Isometría de Tracción en Suelo",
+        "category": "pull",
+        "metric_type": "time",
+        "is_unilateral": false,
+        "prescription": "3 series x 25s de empuje activo",
+        "restSeconds": 75,
+        "note": "Presionar codos en suelo arrastrando torso"
+      },
+      {
+        "exercise_id": "sentadilla_bulgara_pared",
+        "name": "Sentadilla Búlgara Apoyando Empeine en Pared",
+        "category": "legs",
+        "metric_type": "reps_only",
+        "is_unilateral": true,
+        "prescription": "3 series x 10 reps por pierna",
+        "restSeconds": 75,
+        "note": "Estabilidad unipodal apoyando pie trasero verticalmente en pared"
+      }
+    ]
+  },
+  {
+    "build_id": "paladin",
+    "subclass_id": "cruzado",
+    "equipment_mode": "con_equipo",
+    "rank": "B",
+    "title": "Cruzado - Circuitos Híbridos Fuerza y Cardio",
+    "focus": "Acondicionamiento metabólico concurrente, alta demanda cardiopulmonar y fuerza",
+    "estimatedMinutes": 55,
+    "recommendedDaysPerWeek": 4,
+    "progressionRule": "Reducción del tiempo total en completar las 4 vueltas del circuito",
+    "source": "Fundamentos Integrados; Thèse 400m",
+    "exercises": [
+      {
+        "exercise_id": "circuito_hibrido_fuerza_cardio",
+        "name": "Circuito Híbrido: Sentadilla + Press + Bici",
+        "category": "cardio",
+        "metric_type": "reps_weight",
+        "is_unilateral": false,
+        "prescription": "4 series x (10 sentadillas + 10 press + 1 min bici alta intensidad)",
+        "restSeconds": 90,
+        "note": "Combinación de fuerza y estímulo hemodinámico sostenido"
+      },
+      {
+        "exercise_id": "peso_muerto_barra",
+        "name": "Peso Muerto con Barra",
+        "category": "legs",
+        "metric_type": "reps_weight",
+        "is_unilateral": false,
+        "prescription": "4 series x 8 reps (75% 1RM)",
+        "restSeconds": 120,
+        "note": "Reclutamiento masivo de cadena posterior"
+      }
+    ]
+  },
+  {
+    "build_id": "paladin",
+    "subclass_id": "cruzado",
+    "equipment_mode": "cero_equipo",
+    "rank": "B",
+    "title": "Cruzado Cero Equipo - Circuito Metabólico Suelo/Pared",
+    "focus": "Circuito de alta densidad combinando empuje, tracción, salto y carrera estacionaria",
+    "estimatedMinutes": 55,
+    "recommendedDaysPerWeek": 4,
+    "progressionRule": "Completar 4 rondas sin pausas intra-circuito",
+    "source": "Fundamentos Integrados; NerdFitness",
+    "exercises": [
+      {
+        "exercise_id": "circuito_metabolico_suelo",
+        "name": "Circuito Metabólico: Burpees + Wall Sprints + Skaters",
+        "category": "cardio",
+        "metric_type": "time",
+        "is_unilateral": false,
+        "prescription": "4 rondas de (10 burpees + 20s Wall Sprints + 10 Skaters por lado)",
+        "restSeconds": 90,
+        "note": "Elevación extrema de frecuencia cardíaca e intercambio de CO2"
+      },
+      {
+        "exercise_id": "flexiones_arqueras_suelo_cruzado",
+        "name": "Flexiones Arqueras en Suelo",
+        "category": "push",
+        "metric_type": "reps_only",
+        "is_unilateral": true,
+        "prescription": "3 series x 8 reps por lado",
+        "restSeconds": 60,
+        "note": "Fuerza de empuje asimétrica"
+      }
+    ]
+  },
+  {
+    "build_id": "paladin",
+    "subclass_id": "guardian",
+    "equipment_mode": "con_equipo",
+    "rank": "A",
+    "title": "Guardián - Core Pesado y Estabilidad Anti-Rotación",
+    "focus": "Rigidez del core, resistencia a fuerzas cortantes y rigidez tendinosa extrema",
+    "estimatedMinutes": 60,
+    "recommendedDaysPerWeek": 4,
+    "progressionRule": "Aumento del tiempo de sostén en cargas isométricas o resistencia de polea",
+    "source": "Fundamentos Integrados; Anes 2026 / McGill",
+    "exercises": [
+      {
+        "exercise_id": "press_pallof_polea",
+        "name": "Press Pallof en Polea (Anti-Rotación)",
+        "category": "core",
+        "metric_type": "reps_weight",
+        "is_unilateral": true,
+        "prescription": "4 series x 10 reps por lado (sostén 3s)",
+        "restSeconds": 90,
+        "note": "Resistencia activa a la rotación del tronco"
+      },
+      {
+        "exercise_id": "paseo_del_granjero_unilateral",
+        "name": "Paseo del Granjero Unilateral (Suitcase Carry)",
+        "category": "core",
+        "metric_type": "distance_time",
+        "is_unilateral": true,
+        "prescription": "4 series x 30 metros por lado",
+        "restSeconds": 90,
+        "note": "Anti-flexión lateral del tronco bajo carga asimétrica pesada"
+      },
+      {
+        "exercise_id": "wall_sit_pesado_disco",
+        "name": "Sentadilla Isométrica (Wall Sit) con Disco",
+        "category": "legs",
+        "metric_type": "time",
+        "is_unilateral": false,
+        "prescription": "4 series x 45s (rodillas a 90°)",
+        "restSeconds": 90,
+        "note": "Isometría pesada de larga duración para rigidez del tendón rotuliano"
+      }
+    ]
+  },
+  {
+    "build_id": "paladin",
+    "subclass_id": "guardian",
+    "equipment_mode": "cero_equipo",
+    "rank": "A",
+    "title": "Guardián Cero Equipo - Estabilidad Estricta Suelo y Pared",
+    "focus": "Anti-rotación, anti-extensión y fortalecimiento tendinoso exclusivo en suelo/pared",
+    "estimatedMinutes": 60,
+    "recommendedDaysPerWeek": 4,
+    "progressionRule": "Mayor tiempo de sostén isométrico sin pérdida de alineación",
+    "source": "Fundamentos Integrados; Anes 2026",
+    "exercises": [
+      {
+        "exercise_id": "plancha_lateral_unilateral_suelo",
+        "name": "Plancha Lateral en Suelo con Elevación de Pierna",
+        "category": "core",
+        "metric_type": "time",
+        "is_unilateral": true,
+        "prescription": "4 series x 45s por lado",
+        "restSeconds": 75,
+        "note": "Resistencia a la flexión lateral e integración de oblicuos"
+      },
+      {
+        "exercise_id": "wall_sit_unilateral_pared",
+        "name": "Sentadilla Isométrica Unilateral en Pared (Wall Sit)",
+        "category": "legs",
+        "metric_type": "time",
+        "is_unilateral": true,
+        "prescription": "4 series x 45s por pierna",
+        "restSeconds": 90,
+        "note": "70-85% MVC en tendón rotuliano al sostener peso en una sola pierna"
+      },
+      {
+        "exercise_id": "plancha_caminata_manos_suelo",
+        "name": "Plancha con Caminata de Manos (Anti-Extensión)",
+        "category": "core",
+        "metric_type": "reps_only",
+        "is_unilateral": false,
+        "prescription": "4 series x 8-10 reps",
+        "restSeconds": 75,
+        "note": "Alejar manos en suelo aumentando la palanca sobre la pared abdominal"
+      }
+    ]
+  }
+]
+```
+
+### Tabla de Hitos Reales extraídos de las Fuentes (Rangos A y S)
+
+A continuación se resumen los **hitos físicos reales** documentados en las investigaciones del cuaderno para niveles avanzados y de élite (Rangos A y S), con sus equivalencias directas para la modalidad **cero_equipo** (limitada estrictamente a suelo y pared):
+
+| Capacidad / Clase | Hito Rango A / S (Con Equipo) | Hito Rango A / S (Cero Equipo - Suelo / Pared) | Fuente Citada |
+| :--- | :--- | :--- | :--- |
+| **Fuerza Máxima (Guerrero - Berserker)** | **1RM de 84,5 kg en Sentadilla y 83,5 kg en Press Banca** (logrados tras 12 semanas con tempo 4010 con incrementos significativos de +4,19 kg y +3,75 kg). | **Flexiones en pino libres (Handstand Push-Ups) e Isometría Unilateral en pared / Pistol Squat estricta** (carga 100% peso corporal con ventaja mecánica reducida). | Estudio UDCA / Tornyn; Fundamentos Integrados |
+| **Capacidad Aeróbica (Runner - Maratonista)** | **VO₂máx de 67,1 mL·kg⁻¹·min⁻¹** y volumen de 75-85 km/semana en atleta de élite de 3000m obstáculos. | **Carrera continua de 55+ min con apneas hipercápnicas de 40-60 pasos en exhalación** (desensibilización de quimiorreceptores a nivel del mar). | Thèse INSEP 3000m; Hipoventilación Controlada |
+| **Potencia Pliométrica (Asesino - Sombrío)** | **Índice de Fuerza Reactiva (RSI) de 0,66 y Altura de Salto (HGT) de 22,29 cm** mediante estiramiento dinámico agudo (DYN). | **Rechazos pliométricos reactivos con manos contra pared y Skaters laterales** con tiempos de contacto <200 ms. | Apunts Educación Física; Fundamentos Integrados |
+| **Control Autonómico (Monje - Meditador)** | **Coherencia Cardíaca 365** (6 resp/min durante 5 min, 3 veces al día) estabilizando la variabilidad del ritmo cardíaco (vmHRV / LnRMSSD) bajo estrés competitivo. | **Reducción del volumen respiratorio en reposo 15-20% durante 5 min** induciendo hambre de aire suave y vasodilatación periférica por CO₂. | Thèse INSEP 400m; Hipoventilación / Suspiro |
+| **Estabilidad & Rigidez Tendinosa (Paladín - Guardián)** | **Isometría pesada de tendón (70-85% MVC)** sostenida durante 30-45s (Wall Sit pesado con disco para tendón rotuliano). | **Wall Sit unilateral en pared a 90° durante 45s (70-85% MVC)** y plancha lateral con elevación unipodal de pierna. | Fundamentos Integrados; Anes 2026 / BFIT |
+
+---
+
+🎧 Si querés, podemos generar un **resumen en audio (podcast/audio overview)** analizando la biomecánica y fisiología detrás de las clases de LifeRPG, o armar una **guía interactiva en HTML** para filtrar las rutinas según tu nivel de equipamiento.

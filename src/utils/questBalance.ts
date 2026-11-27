@@ -1,6 +1,6 @@
 export type QuestRank = "E" | "D" | "C" | "B" | "A" | "S";
 export type MissionType = "rutina" | "proyecto" | "epica";
-export type AutoTrigger = "none" | "contable_any" | "inventory_repair";
+export type AutoTrigger = "none" | "contable_any" | "inventory_repair" | "training_any";
 
 export type RecurrenceRule =
   | { kind: "once" }

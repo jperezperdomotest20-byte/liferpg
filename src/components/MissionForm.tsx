@@ -38,7 +38,7 @@ const TEMPLATES: Array<{ label: string; preset: NewMission }> = [
       rank: "C",
       recurrence: { kind: "weekdays", days: [1, 3, 5] },
       reminder_time: "08:00",
-      auto_trigger: "none",
+      auto_trigger: "training_any",
     },
   },
   {
@@ -498,6 +498,9 @@ function MissionForm({ onSubmit, onCancel }: MissionFormProps) {
               </option>
               <option value="inventory_repair">
                 ⚡ Automático al reparar o reponer un ítem en Inventario
+              </option>
+              <option value="training_any">
+                ⚡ Automático al completar una sesión en Entrenamiento
               </option>
             </select>
           </div>

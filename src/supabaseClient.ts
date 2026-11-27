@@ -288,6 +288,23 @@ function createDefaultDb(): Record<string, Row[]> {
         updated_at: now,
       },
     ],
+    training_profiles: [
+      {
+        id: "training-profile-demo-1",
+        user_id: DEMO_USER_ID,
+        active_build: "guerrero",
+        body_weight_kg: 70,
+        equipped_subclasses: {},
+        subclass_sessions: {},
+        unlocked_titles: [],
+        created_at: now,
+        updated_at: now,
+      },
+    ],
+    training_routines: [],
+    training_logs: [],
+    training_personal_records: [],
+    training_trial_completions: [],
   };
 }
 
@@ -362,10 +379,12 @@ class MockQueryBuilder implements PromiseLike<QueryResult<any>> {
   private table: string;
   private db: Record<string, Row[]>;
   private getUserId: () => string;
-  private op: "select" | "insert" | "update" | "delete" = "select";
+  private op: "select" | "insert" | "upsert" | "update" | "delete" = "select";
   private payload: Row | Row[] | null = null;
+  private conflictCols: string[] = [];
   private filters: Array<{ col: string; val: unknown }> = [];
   private orders: Array<{ col: string; ascending: boolean }> = [];
+  private maxLimit: number | null = null;
   private wantSingle = false;
   private wantReturn = false;
 
@@ -389,6 +408,15 @@ class MockQueryBuilder implements PromiseLike<QueryResult<any>> {
     return this;
   }
 
+  upsert(values: Row | Row[], opts?: { onConflict?: string }): this {
+    this.op = "upsert";
+    this.payload = values;
+    this.conflictCols = opts?.onConflict
+      ? opts.onConflict.split(",").map((c) => c.trim()).filter(Boolean)
+      : ["id"];
+    return this;
+  }
+
   update(values: Row): this {
     this.op = "update";
     this.payload = values;
@@ -407,6 +435,11 @@ class MockQueryBuilder implements PromiseLike<QueryResult<any>> {
 
   order(col: string, opts?: { ascending?: boolean }): this {
     this.orders.push({ col, ascending: opts?.ascending ?? true });
+    return this;
+  }
+
+  limit(count: number): this {
+    this.maxLimit = count;
     return this;
   }
 
@@ -447,6 +480,44 @@ class MockQueryBuilder implements PromiseLike<QueryResult<any>> {
         return { data: inserted[0] ?? null, error: null };
       }
       return { data: this.wantReturn ? inserted : null, error: null };
+    }
+
+    if (this.op === "upsert" && this.payload) {
+      const inputs = Array.isArray(this.payload) ? this.payload : [this.payload];
+      const nextRows = [...tableRows];
+      const upserted: Row[] = [];
+
+      for (const item of inputs) {
+        const matchIdx = nextRows.findIndex((existing) =>
+          this.conflictCols.every((col) => existing[col] === item[col])
+        );
+        if (matchIdx >= 0) {
+          const merged: Row = {
+            ...nextRows[matchIdx],
+            ...item,
+            updated_at: now,
+          };
+          nextRows[matchIdx] = merged;
+          upserted.push(merged);
+        } else {
+          const created: Row = {
+            id: crypto.randomUUID(),
+            user_id: this.getUserId(),
+            created_at: now,
+            updated_at: now,
+            ...item,
+          };
+          nextRows.unshift(created);
+          upserted.push(created);
+        }
+      }
+
+      this.db[this.table] = nextRows;
+      saveDb(this.db);
+      if (this.wantSingle) {
+        return { data: upserted[0] ?? null, error: null };
+      }
+      return { data: this.wantReturn ? upserted : null, error: null };
     }
 
     if (this.op === "update" && this.payload && !Array.isArray(this.payload)) {
@@ -493,6 +564,10 @@ class MockQueryBuilder implements PromiseLike<QueryResult<any>> {
         }
         return 0;
       });
+    }
+
+    if (this.maxLimit !== null) {
+      results = results.slice(0, this.maxLimit);
     }
 
     if (this.wantSingle) {
