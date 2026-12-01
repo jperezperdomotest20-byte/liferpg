@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { supabase } from "../supabaseClient";
+import AppFooter from "./AppFooter";
 
 type Mode = "login" | "register";
 
@@ -467,15 +468,7 @@ function AuthView() {
       </main>
 
       {/* Footer */}
-      <footer className="w-full bg-surface-container-lowest border-t border-outline-variant/40 py-4">
-        <div className="max-w-7xl mx-auto px-4 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 font-space font-bold text-[10px] tracking-widest text-on-surface-variant">
-          <div>© 2025 LIFERPG — TUS FINANZAS, TU AVENTURA [V 1.0.4]</div>
-          <div className="flex items-center gap-1.5">
-            <span className="inline-block w-2 h-2 rounded-full bg-secondary animate-pulse" />
-            <span>SERVIDOR: DARK WORLD [ACTIVO]</span>
-          </div>
-        </div>
-      </footer>
+      <AppFooter />
     </div>
   );
 }

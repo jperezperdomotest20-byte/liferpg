@@ -15,7 +15,7 @@ function formatBuildTimestamp(iso: string): string {
   return `${y}-${m}-${d} ${hh}:${mm}`;
 }
 
-function AppFooter() {
+function AppFooter({ reserveFabSpace = false }: { reserveFabSpace?: boolean }) {
   const version = typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "1.0.6";
   const buildTime =
     typeof __BUILD_TIME__ !== "undefined"
@@ -25,7 +25,11 @@ function AppFooter() {
     typeof __COMMIT_HASH__ !== "undefined" ? __COMMIT_HASH__ : "dev";
 
   return (
-    <footer className="w-full bg-surface-container-lowest border-t border-outline-variant/40 py-4 pb-20 sm:pb-6 pr-4 sm:pr-20 relative z-10">
+    <footer
+      className={`w-full bg-surface-container-lowest border-t border-outline-variant/40 py-4 relative z-10 ${
+        reserveFabSpace ? "pb-20 sm:pb-6 pr-4 sm:pr-20" : ""
+      }`}
+    >
       <div className="max-w-7xl mx-auto px-4 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 font-space font-bold text-[10px] tracking-widest text-on-surface-variant text-center sm:text-left">
         <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-2 gap-y-1">
           <span className="text-primary">LifeRPG v{version}</span>

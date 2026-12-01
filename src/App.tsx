@@ -810,7 +810,7 @@ function AuthenticatedApp({
         trialCompletions={trialCompletions}
       />
 
-      <AppFooter />
+      <AppFooter reserveFabSpace={!isTrainingArenaActive} />
     </div>
   );
 }
