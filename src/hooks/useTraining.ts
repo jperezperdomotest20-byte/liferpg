@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useOptionalWorldLog } from "../context/worldLogStore";
 import { supabase } from "../supabaseClient";
 import {
+  CHARACTER_BUILDS,
   getRoutineReward,
   type BuildId,
   type TrainingExercise,
   type TrainingRoutine,
 } from "../utils/trainingBuilds";
+import { buildTrainingLogInput } from "../utils/worldLog";
 import {
   applyMarksBonusToXp,
   combineSessionMarksTier,
@@ -155,6 +158,7 @@ function writeLocalTraining(userId: string, state: LocalTrainingState) {
 }
 
 export function useTraining(userId: string) {
+  const { logWorldEvent } = useOptionalWorldLog();
   const initialLocal = readLocalTraining(userId);
   const [activeBuild, setActiveBuild] = useState<BuildId>(initialLocal.activeBuild);
   const [equippedSubclasses, setEquippedSubclasses] = useState<
@@ -843,6 +847,15 @@ export function useTraining(userId: string) {
         }
       }
 
+      void logWorldEvent(
+        buildTrainingLogInput({
+          routineTitle: params.routine.title,
+          buildName: CHARACTER_BUILDS[params.routine.build_id].name,
+          xpAwarded: totalXpAwarded,
+          durationSeconds: newLog.duration_seconds,
+        })
+      );
+
       return {
         log: newLog,
         xpAwarded: totalXpAwarded,
@@ -855,7 +868,7 @@ export function useTraining(userId: string) {
         newlyCompletedTrials,
       };
     },
-    [commitState, getLastExerciseSession, upsertTrainingProfile, userId]
+    [commitState, getLastExerciseSession, logWorldEvent, upsertTrainingProfile, userId]
   );
 
   const declareTrialCompleted = useCallback(

@@ -2,6 +2,10 @@ import { useState } from "react";
 import type { NotificationPermissionState } from "../hooks/useMissionReminders";
 import type { Mission, NewMission } from "../hooks/useMissions";
 import {
+  missionMatchesLocation,
+  type MapLocation,
+} from "../utils/mapSelectors";
+import {
   calculateMissionRewards,
   formatRecurrenceLabel,
   getNextDueLabel,
@@ -36,6 +40,7 @@ interface MisionesViewProps {
   onDeleteMission: (id: string) => Promise<void>;
   openNewMissionSignal?: boolean;
   onConsumeOpenNewMission?: () => void;
+  activeLocation?: MapLocation | null;
 }
 
 type MissionViewFilter = "today" | "upcoming" | "paused" | "completed";
@@ -79,13 +84,15 @@ function MisionesView({
   onDeleteMission,
   openNewMissionSignal = false,
   onConsumeOpenNewMission,
+  activeLocation = null,
 }: MisionesViewProps) {
   const [filter, setFilter] = useState<MissionViewFilter>("today");
+  const [onlyLocationSuggested, setOnlyLocationSuggested] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [reminderFeedback, setReminderFeedback] = useState<string | null>(null);
   const isFormOpen = showForm || openNewMissionSignal;
 
-  const visibleList =
+  const baseList =
     filter === "today"
       ? dueTodayMissions
       : filter === "upcoming"
@@ -93,6 +100,15 @@ function MisionesView({
       : filter === "paused"
       ? pausedMissions
       : completedMissions;
+
+  const locationMatchingCount = activeLocation
+    ? baseList.filter((m) => missionMatchesLocation(m, activeLocation)).length
+    : 0;
+
+  const visibleList =
+    activeLocation && onlyLocationSuggested
+      ? baseList.filter((m) => missionMatchesLocation(m, activeLocation))
+      : baseList;
 
   return (
     <>
@@ -160,6 +176,20 @@ function MisionesView({
               </button>
             );
           })}
+
+          {activeLocation && (
+            <button
+              type="button"
+              onClick={() => setOnlyLocationSuggested((v) => !v)}
+              className={`ml-auto px-3 py-1 font-space font-bold text-[10px] tracking-wider border transition-colors cursor-pointer ${
+                onlyLocationSuggested
+                  ? "bg-secondary/20 border-secondary text-secondary"
+                  : "bg-surface-container-lowest border-outline-variant/60 text-on-surface-variant hover:border-secondary hover:text-secondary"
+              }`}
+            >
+              📍 Sugeridas para: {activeLocation.name} ({locationMatchingCount})
+            </button>
+          )}
         </div>
 
         {/* Local Reminder Notifications Bar */}

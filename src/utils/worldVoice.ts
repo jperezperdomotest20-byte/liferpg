@@ -1,4 +1,5 @@
 import { daysBetween, getLocalDateStr } from "./questBalance";
+import type { LocationType } from "./mapSelectors";
 
 export type WorldMood = "dawn" | "day" | "dusk" | "night";
 
@@ -18,6 +19,7 @@ export interface WorldGreeting {
 }
 
 const LAST_VISIT_KEY_PREFIX = "liferpg_last_visit_date_v1";
+const LAST_JOURNAL_DIALOGUE_KEY_PREFIX = "liferpg_last_journal_dialogue_v1";
 
 /**
  * Lee la última fecha registrada en localStorage y calcula días transcurridos
@@ -121,3 +123,119 @@ export function getWorldGreeting(context: WorldVoiceContext): WorldGreeting {
     streakTag,
   };
 }
+
+export function getLocationVoiceLines(params: {
+  name: string;
+  locationType: LocationType;
+  trigger: "arrival" | "inspect";
+  visitsCount?: number;
+}): string[] {
+  const { name, locationType, trigger, visitsCount = 0 } = params;
+
+  if (trigger === "arrival") {
+    switch (locationType) {
+      case "hogar":
+        return [
+          `* Llegaste a ${name}. La luz tibia del punto de guardado te recibe sin prisa.`,
+          "* Tus cofres, tu inventario y tu descanso se ordenan mejor desde acá.",
+        ];
+      case "gimnasio":
+        return [
+          `* Pisás ${name}. El eco del hierro despierta a tu build activa.`,
+          "* Las rutinas con equipo quedan priorizadas mientras estés en esta forja.",
+        ];
+      case "parque":
+        return [
+          `* Llegaste a ${name}. El aire abierto despeja el ruido de la jornada.`,
+          "* Las rutinas cero equipo están listas para moverte sin excusas.",
+        ];
+      case "trabajo":
+        return [
+          `* Entraste en ${name}. Los pergaminos y cuentas esperan sobre el escritorio.`,
+          "* Un bloque de foco ahora vale doble en tu bitácora del día.",
+        ];
+      case "cafeteria":
+        return [
+          `* Llegaste a ${name}. Un aroma cálido suspende el reloj por un momento.`,
+          "* Buen lugar para leer, anotar ideas o cerrar un pendiente breve.",
+        ];
+      case "custom":
+      default:
+        return [
+          `* Posición fijada en ${name}. El mapa recuerda tus pasos (${visitsCount + 1} visitas).`,
+          "* Todo lo que registres ahora quedará anclado a esta localidad.",
+        ];
+    }
+  }
+
+  // trigger === "inspect"
+  switch (locationType) {
+    case "hogar":
+      return [
+        `* ${name}: el hogar guarda la calma entre aventuras.`,
+        "* Si necesitás revisar reparaciones o misiones tranquilas, este es el refugio.",
+      ];
+    case "gimnasio":
+      return [
+        `* ${name}: aquí se forjan las marcas personales.`,
+        "* Viajá acá antes de abrir la Arena para filtrar tus rutinas con equipo.",
+      ];
+    case "parque":
+      return [
+        `* ${name}: el sendero siempre está abierto.`,
+        "* Ideal para entrenar sin equipo o bajar el ritmo tras días intensos.",
+      ];
+    case "trabajo":
+      return [
+        `* ${name}: torre de enfoque y oficio.`,
+        "* Mantené tu tabla de misiones a mano para avanzar paso a paso.",
+      ];
+    case "cafeteria":
+      return [
+        `* ${name}: posada tranquila de paso.`,
+        "* Un respiro consciente también sostiene tu racha a largo plazo.",
+      ];
+    case "custom":
+    default:
+      return [
+        `* ${name}: territorio propio dentro de tu mundo.`,
+        "* Podés viajar hacia acá en cualquier momento o editar su nombre y loseta.",
+      ];
+  }
+}
+
+export function shouldShowDailyJournalVoice(
+  userId: string,
+  todayStr = getLocalDateStr()
+): boolean {
+  try {
+    return localStorage.getItem(`${LAST_JOURNAL_DIALOGUE_KEY_PREFIX}_${userId}`) !== todayStr;
+  } catch {
+    return false;
+  }
+}
+
+export function markDailyJournalVoiceShown(
+  userId: string,
+  todayStr = getLocalDateStr()
+): void {
+  try {
+    localStorage.setItem(`${LAST_JOURNAL_DIALOGUE_KEY_PREFIX}_${userId}`, todayStr);
+  } catch {
+    // ignore
+  }
+}
+
+export function getDailyJournalVoiceLines(entriesCount: number): string[] {
+  if (entriesCount === 0) {
+    return [
+      "* La bitácora del mundo abre sus páginas en blanco por hoy.",
+      "* Cada misión, entrenamiento, viaje o movimiento relevante escribirá su propio registro automáticamente.",
+    ];
+  }
+  return [
+    `* Abrís la bitácora del Dark World (${entriesCount} ${entriesCount === 1 ? "crónica guardada" : "crónicas guardadas"}).`,
+    "* Tus pasos cotidianos ya forman historia real dentro de tu mundo.",
+  ];
+}
+

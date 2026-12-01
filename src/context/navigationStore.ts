@@ -3,6 +3,7 @@ import type { BuildId } from "../utils/trainingBuilds";
 
 export type TabId =
   | "hoy"
+  | "mapa"
   | "contable"
   | "inventario"
   | "misiones"
@@ -10,7 +11,7 @@ export type TabId =
   | "tienda"
   | "perfil";
 
-export type NavRouteId = TabId | "mapa";
+export type NavRouteId = TabId;
 
 export interface NavigationParams {
   routineId?: string;
@@ -31,6 +32,7 @@ export interface NavigationContextValue {
 
 export const VALID_TABS: readonly TabId[] = [
   "hoy",
+  "mapa",
   "contable",
   "inventario",
   "misiones",
@@ -54,7 +56,6 @@ export function loadPersistedTab(): TabId {
 }
 
 export function savePersistedTab(tab: NavRouteId): void {
-  if (tab === "mapa") return;
   try {
     localStorage.setItem(LAST_TAB_STORAGE_KEY, tab);
   } catch {

@@ -2,7 +2,15 @@ import type { Chest } from "../hooks/useChests";
 import type { InventoryItem } from "../hooks/useInventory";
 import type { Mission } from "../hooks/useMissions";
 import type { TrainingLog } from "../hooks/useTraining";
+import {
+  getPreferredEquipmentModeForLocation,
+  type LocationType,
+} from "./mapSelectors";
 import { getLocalDateStr } from "./questBalance";
+import {
+  getStreakMilestoneInfo,
+  type StreakMilestoneInfo,
+} from "./streakMilestones";
 import {
   CHARACTER_BUILDS,
   type BuildId,
@@ -20,11 +28,13 @@ import {
   type TrialCompletion,
 } from "./trainingDomain";
 
+export { getStreakMilestoneInfo, type StreakMilestoneInfo };
+
 export type HoyEquipmentPreference = "all" | EquipmentMode;
 
 const TRAINING_EQUIPMENT_FILTER_KEY = "liferpg_training_equipment_filter_v1";
 
-export function readTrainingEquipmentPreference(): HoyEquipmentPreference {
+export function readSavedTrainingEquipmentPreference(): HoyEquipmentPreference | null {
   try {
     const saved = localStorage.getItem(TRAINING_EQUIPMENT_FILTER_KEY);
     if (saved === "con_equipo" || saved === "cero_equipo" || saved === "all") {
@@ -33,7 +43,15 @@ export function readTrainingEquipmentPreference(): HoyEquipmentPreference {
   } catch {
     // ignore storage read error
   }
-  return "all";
+  return null;
+}
+
+export function readTrainingEquipmentPreference(
+  currentLocationType?: LocationType | null
+): HoyEquipmentPreference {
+  const saved = readSavedTrainingEquipmentPreference();
+  if (saved !== null) return saved;
+  return getPreferredEquipmentModeForLocation(currentLocationType) ?? "all";
 }
 
 export type PrimaryStartAction =
@@ -101,25 +119,6 @@ export interface HoyAlertsSummary {
   totalAlerts: number;
 }
 
-export interface StreakMilestoneInfo {
-  currentStreak: number;
-  nextMilestone: number;
-  daysRemaining: number;
-  progressPct: number;
-  milestoneTitle: string;
-}
-
-const STREAK_MILESTONES: Array<{ days: number; title: string }> = [
-  { days: 3, title: "Chispa Constante" },
-  { days: 7, title: "Semana de Hierro" },
-  { days: 14, title: "Pulso del Gremio" },
-  { days: 30, title: "Determinación Lunar" },
-  { days: 60, title: "Guardia Veterana" },
-  { days: 100, title: "Centurión Dark World" },
-  { days: 180, title: "Pilar Inquebrantable" },
-  { days: 365, title: "Leyenda Anual" },
-];
-
 export function getCurrentLocalHHMM(now = new Date()): string {
   const hh = String(now.getHours()).padStart(2, "0");
   const mm = String(now.getMinutes()).padStart(2, "0");
@@ -175,13 +174,19 @@ export function getSuggestedTraining(params: {
   logs: TrainingLog[];
   trialCompletions: TrialCompletion[];
   equipmentPreference?: HoyEquipmentPreference;
+  currentLocationType?: LocationType | null;
   now?: Date;
 }): SuggestedTrainingResult {
   const now = params.now ?? new Date();
   const todayStr = getLocalDateStr(now);
   const weekStartStr = getWeekStartDateStr(now);
+  const locationEquipmentPref = getPreferredEquipmentModeForLocation(
+    params.currentLocationType
+  );
   const equipmentPreference =
-    params.equipmentPreference ?? readTrainingEquipmentPreference();
+    params.equipmentPreference ??
+    locationEquipmentPref ??
+    readTrainingEquipmentPreference(params.currentLocationType);
 
   const consecutiveIntenseDays = getConsecutiveIntenseTrainingDays(
     params.logs,
@@ -367,41 +372,5 @@ export function getPrimaryStartAction(params: {
     subtitle:
       "Todo al día por ahora. Podés sumar una nueva misión o planificar la semana.",
     badge: "✦ AL DÍA",
-  };
-}
-
-export function getStreakMilestoneInfo(streakDays: number): StreakMilestoneInfo {
-  const safeStreak = Math.max(0, streakDays);
-  const found = STREAK_MILESTONES.find((m) => safeStreak < m.days);
-
-  let nextMilestone: number;
-  let milestoneTitle: string;
-  let prevAnchor = 0;
-
-  if (found) {
-    const idx = STREAK_MILESTONES.indexOf(found);
-    prevAnchor = idx > 0 ? STREAK_MILESTONES[idx - 1].days : 0;
-    nextMilestone = found.days;
-    milestoneTitle = found.title;
-  } else {
-    const step = 100;
-    const base = Math.floor(safeStreak / step) * step;
-    prevAnchor = base;
-    nextMilestone = base + step;
-    milestoneTitle = `Hito ${nextMilestone} Días`;
-  }
-
-  const span = Math.max(1, nextMilestone - prevAnchor);
-  const progressPct = Math.min(
-    100,
-    Math.max(0, Math.round(((safeStreak - prevAnchor) / span) * 100))
-  );
-
-  return {
-    currentStreak: safeStreak,
-    nextMilestone,
-    daysRemaining: Math.max(0, nextMilestone - safeStreak),
-    progressPct,
-    milestoneTitle,
   };
 }

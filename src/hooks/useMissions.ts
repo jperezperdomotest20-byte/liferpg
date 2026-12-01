@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useOptionalWorldLog } from "../context/worldLogStore";
 import { supabase } from "../supabaseClient";
 import {
   calculateMissionRewards,
@@ -13,6 +14,7 @@ import {
   type RecurrenceRule,
   type Subtask,
 } from "../utils/questBalance";
+import { buildMissionLogInput } from "../utils/worldLog";
 
 export type { MissionType, QuestRank, RecurrenceRule, Subtask, AutoTrigger };
 export type MissionStatus = "active" | "completed";
@@ -126,6 +128,7 @@ export interface MissionActionResult {
 }
 
 export function useMissions(userId: string) {
+  const { logWorldEvent } = useOptionalWorldLog();
   const [missions, setMissions] = useState<Mission[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -346,6 +349,14 @@ export function useMissions(userId: string) {
       };
 
       await persistUpdate(updated);
+      void logWorldEvent(
+        buildMissionLogInput({
+          missionTitle: updated.title,
+          rank: updated.rank,
+          xpAwarded: finalXp,
+          goldAwarded: gold,
+        })
+      );
 
       return {
         error: null,
@@ -355,7 +366,7 @@ export function useMissions(userId: string) {
         mission: updated,
       };
     },
-    [persistUpdate]
+    [logWorldEvent, persistUpdate]
   );
 
   const advanceMission = useCallback(

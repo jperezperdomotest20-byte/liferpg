@@ -8,6 +8,7 @@ interface Tab {
 
 const tabs: Tab[] = [
   { id: "hoy", label: "HOY", icon: "wb_twilight" },
+  { id: "mapa", label: "MAPA", icon: "map" },
   { id: "contable", label: "CONTABLE", icon: "receipt_long" },
   { id: "inventario", label: "INVENTARIO", icon: "inventory_2" },
   { id: "misiones", label: "MISIONES", icon: "swords" },
@@ -32,7 +33,7 @@ function Tabs({
   return (
     <nav
       aria-label="Comandos Principales"
-      className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2"
+      className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2"
     >
       {tabs.map((tab) => {
         const isActive = tab.id === activeTab;

@@ -16,9 +16,8 @@ export function NavigationProvider({ children }: { children: ReactNode }) {
 
   const navigateTo = useCallback(
     (tab: NavRouteId, params?: NavigationParams) => {
-      const targetTab: NavRouteId = tab === "mapa" ? "hoy" : tab;
-      setActiveTab(targetTab);
-      savePersistedTab(targetTab);
+      setActiveTab(tab);
+      savePersistedTab(tab);
       setNavParams(params ?? null);
       if (params?.routineId || params?.openNewMission) {
         setLaunchNonce((n) => n + 1);

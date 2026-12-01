@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
+import { useOptionalWorldLog } from "../context/worldLogStore";
 import { supabase } from "../supabaseClient";
+import { buildTransactionLogInput } from "../utils/worldLog";
 
 export interface Transaction {
   id: string;
@@ -32,6 +34,7 @@ export interface GroupedTransactionInput {
 }
 
 export function useTransactions() {
+  const { logWorldEvent } = useOptionalWorldLog();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -89,6 +92,14 @@ export function useTransactions() {
     }
 
     setTransactions((prev) => [data, ...prev]);
+    const logInput = buildTransactionLogInput({
+      type: input.type,
+      amount: input.amount,
+      description: input.description,
+    });
+    if (logInput) {
+      void logWorldEvent(logInput);
+    }
     return { error: null };
   }
 
@@ -117,6 +128,15 @@ export function useTransactions() {
     }
 
     setTransactions((prev) => [...(data ?? []), ...prev]);
+    const totalAmount = input.parts.reduce((acc, part) => acc + part.amount, 0);
+    const logInput = buildTransactionLogInput({
+      type: input.type,
+      amount: totalAmount,
+      description: input.description,
+    });
+    if (logInput) {
+      void logWorldEvent(logInput);
+    }
     return { error: null };
   }
 

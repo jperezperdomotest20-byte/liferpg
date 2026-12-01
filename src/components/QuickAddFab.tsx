@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigation } from "../context/navigationStore";
+import { useUIOverlay } from "../context/uiOverlayStore";
 import type { Chest } from "../hooks/useChests";
 import type { Mission } from "../hooks/useMissions";
 import type { TrainingLog } from "../hooks/useTraining";
@@ -94,7 +95,9 @@ function QuickAddFab({
   trialCompletions,
 }: QuickAddFabProps) {
   const { navigateTo } = useNavigation();
-  const hasExternalModal = useExternalModalOpen();
+  const { hasOpenModal: hasTrackedModal } = useUIOverlay();
+  const hasDomModal = useExternalModalOpen();
+  const hasExternalModal = hasTrackedModal || hasDomModal;
   const [menuOpen, setMenuOpen] = useState(false);
   const [mode, setMode] = useState<QuickActionMode>(null);
 

@@ -21,11 +21,15 @@ import { CHARACTER_BUILDS, type TrainingRoutine } from "./utils/trainingBuilds";
 import type { ExerciseLog } from "./utils/trainingDomain";
 import { NavigationProvider } from "./context/NavigationContext";
 import { useNavigation } from "./context/navigationStore";
+import { UIOverlayProvider } from "./context/UIOverlayContext";
+import { WorldLogProvider } from "./context/WorldLogContext";
+import { useWorldContext } from "./context/worldLogStore";
 import AppFooter from "./components/AppFooter";
 import ChestsView from "./components/ChestsView";
 import AuthView from "./components/AuthView";
 import Header from "./components/Header";
 import HoyView from "./components/HoyView";
+import MapaView from "./components/MapaView";
 import OfflineIndicator from "./components/OfflineIndicator";
 import PWAInstallButton from "./components/PWAInstallButton";
 import QuickAddFab from "./components/QuickAddFab";
@@ -36,6 +40,7 @@ import MisionesView from "./components/MisionesView";
 import EntrenamientoView from "./components/EntrenamientoView";
 import PerfilView from "./components/PerfilView";
 import ShopView from "./components/ShopView";
+import WorldLogModal from "./components/WorldLogModal";
 import XpFeedback from "./components/XpFeedback";
 
 function PixelSoulHeart({ className = "w-7 h-7" }: { className?: string }) {
@@ -81,7 +86,11 @@ function App() {
 
   return (
     <NavigationProvider>
-      <AuthenticatedApp userId={user.id} userEmail={user.email ?? ""} />
+      <UIOverlayProvider>
+        <WorldLogProvider userId={user.id}>
+          <AuthenticatedApp userId={user.id} userEmail={user.email ?? ""} />
+        </WorldLogProvider>
+      </UIOverlayProvider>
     </NavigationProvider>
   );
 }
@@ -93,11 +102,12 @@ function AuthenticatedApp({
   userId: string;
   userEmail: string;
 }) {
-  const { activeTab: navTab, navParams, launchNonce, navigateTo, clearNavParams } =
+  const { activeTab, navParams, launchNonce, navigateTo, clearNavParams } =
     useNavigation();
-  const activeTab: TabId = navTab === "mapa" ? "hoy" : navTab;
+  const { activeLocation, logEntries, logLoading } = useWorldContext();
   const setActiveTab = (t: TabId) => navigateTo(t);
   const [isTrainingArenaActive, setIsTrainingArenaActive] = useState(false);
+  const [hoyWorldLogOpen, setHoyWorldLogOpen] = useState(false);
   const [bgmEnabled, setBgmEnabled] = useState<boolean>(() =>
     loadBgmPreference()
   );
@@ -454,7 +464,7 @@ function AuthenticatedApp({
             </div>
           </div>
 
-          <nav className="hidden lg:flex items-center gap-5">
+          <nav className="hidden lg:flex items-center gap-4">
             <button
               type="button"
               onClick={() => setActiveTab("hoy")}
@@ -465,6 +475,17 @@ function AuthenticatedApp({
               }`}
             >
               HOY
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("mapa")}
+              className={`font-space text-xs tracking-wider transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                activeTab === "mapa"
+                  ? "text-primary font-bold border-b-2 border-primary pb-0.5"
+                  : "text-on-surface-variant hover:text-on-surface"
+              }`}
+            >
+              MAPA
             </button>
             <button
               type="button"
@@ -630,8 +651,13 @@ function AuthenticatedApp({
                 inventoryItems={inventoryItems}
                 chests={chests}
                 availablePercentage={availablePercentage}
+                activeLocation={activeLocation}
+                worldLogCount={logEntries.length}
+                onOpenWorldLog={() => setHoyWorldLogOpen(true)}
               />
             )}
+
+            {activeTab === "mapa" && <MapaView userId={userId} />}
 
             {activeTab === "contable" && (
               <div className="flex flex-col gap-6">
@@ -702,6 +728,7 @@ function AuthenticatedApp({
                 onDeleteMission={handleDeleteMission}
                 openNewMissionSignal={Boolean(navParams?.openNewMission)}
                 onConsumeOpenNewMission={clearNavParams}
+                activeLocation={activeLocation}
               />
             )}
 
@@ -740,6 +767,7 @@ function AuthenticatedApp({
                 }
                 onConsumePendingLaunch={clearNavParams}
                 onArenaActiveChange={setIsTrainingArenaActive}
+                activeLocation={activeLocation}
               />
             )}
 
@@ -808,6 +836,14 @@ function AuthenticatedApp({
         customRoutines={customRoutines}
         trainingLogs={trainingLogs}
         trialCompletions={trialCompletions}
+      />
+
+      <WorldLogModal
+        userId={userId}
+        isOpen={hoyWorldLogOpen}
+        entries={logEntries}
+        loading={logLoading}
+        onClose={() => setHoyWorldLogOpen(false)}
       />
 
       <AppFooter reserveFabSpace={!isTrainingArenaActive} />

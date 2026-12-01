@@ -306,6 +306,10 @@ function createDefaultDb(): Record<string, Row[]> {
     training_personal_records: [],
     training_trial_completions: [],
     user_profiles: [],
+    map_locations: [],
+    location_tiles: [],
+    player_world_state: [],
+    world_log: [],
   };
 }
 
@@ -317,6 +321,10 @@ function loadDb(): Record<string, Row[]> {
       if (!parsed.chest_colors || parsed.chest_colors.length === 0) {
         parsed.chest_colors = DEFAULT_CHEST_COLORS;
       }
+      if (!Array.isArray(parsed.map_locations)) parsed.map_locations = [];
+      if (!Array.isArray(parsed.location_tiles)) parsed.location_tiles = [];
+      if (!Array.isArray(parsed.player_world_state)) parsed.player_world_state = [];
+      if (!Array.isArray(parsed.world_log)) parsed.world_log = [];
       return parsed;
     }
   } catch {
@@ -387,6 +395,7 @@ class MockQueryBuilder implements PromiseLike<QueryResult<any>> {
   private orders: Array<{ col: string; ascending: boolean }> = [];
   private maxLimit: number | null = null;
   private wantSingle = false;
+  private wantMaybeSingle = false;
   private wantReturn = false;
 
   constructor(table: string, db: Record<string, Row[]>, getUserId: () => string) {
@@ -434,6 +443,11 @@ class MockQueryBuilder implements PromiseLike<QueryResult<any>> {
     return this;
   }
 
+  is(col: string, val: unknown): this {
+    this.filters.push({ col, val });
+    return this;
+  }
+
   order(col: string, opts?: { ascending?: boolean }): this {
     this.orders.push({ col, ascending: opts?.ascending ?? true });
     return this;
@@ -449,8 +463,18 @@ class MockQueryBuilder implements PromiseLike<QueryResult<any>> {
     return this;
   }
 
+  maybeSingle(): this {
+    this.wantMaybeSingle = true;
+    return this;
+  }
+
   private matches(row: Row): boolean {
-    return this.filters.every((f) => row[f.col] === f.val);
+    return this.filters.every((f) => {
+      if (f.val === null) {
+        return row[f.col] === null || row[f.col] === undefined;
+      }
+      return row[f.col] === f.val;
+    });
   }
 
   private execute(): QueryResult<any> {
@@ -471,13 +495,15 @@ class MockQueryBuilder implements PromiseLike<QueryResult<any>> {
           ...(this.table === "chests" ? { balance: 0, is_active: true, deleted_at: null } : {}),
           ...(this.table === "debts" ? { amount_paid: 0, status: "active", date_closed: null, description: null, notes: null } : {}),
           ...(this.table === "transactions" ? { category: null, group_id: null, related_debt_id: null, chest_id: null } : {}),
+          ...(this.table === "map_locations" ? { is_discovered: true, visits_count: 0, last_visited_at: null, deleted_at: null, description: null } : {}),
+          ...(this.table === "world_log" ? { location_id: null, location_name: null, metadata: {} } : {}),
           ...item,
         };
         return base;
       });
       this.db[this.table] = [...inserted, ...tableRows];
       saveDb(this.db);
-      if (this.wantSingle) {
+      if (this.wantSingle || this.wantMaybeSingle) {
         return { data: inserted[0] ?? null, error: null };
       }
       return { data: this.wantReturn ? inserted : null, error: null };
@@ -515,7 +541,7 @@ class MockQueryBuilder implements PromiseLike<QueryResult<any>> {
 
       this.db[this.table] = nextRows;
       saveDb(this.db);
-      if (this.wantSingle) {
+      if (this.wantSingle || this.wantMaybeSingle) {
         return { data: upserted[0] ?? null, error: null };
       }
       return { data: this.wantReturn ? upserted : null, error: null };
@@ -537,6 +563,9 @@ class MockQueryBuilder implements PromiseLike<QueryResult<any>> {
         return updatedRows[0]
           ? { data: updatedRows[0], error: null }
           : { data: null, error: { message: "Registro no encontrado" } };
+      }
+      if (this.wantMaybeSingle) {
+        return { data: updatedRows[0] ?? null, error: null };
       }
       return { data: this.wantReturn ? updatedRows : null, error: null };
     }
@@ -569,6 +598,10 @@ class MockQueryBuilder implements PromiseLike<QueryResult<any>> {
 
     if (this.maxLimit !== null) {
       results = results.slice(0, this.maxLimit);
+    }
+
+    if (this.wantMaybeSingle) {
+      return { data: results[0] ?? null, error: null };
     }
 
     if (this.wantSingle) {

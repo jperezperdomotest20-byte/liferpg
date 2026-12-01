@@ -10,6 +10,11 @@ import type {
   TrainingRoutine,
 } from "../utils/trainingBuilds";
 import type { SubclassId, TrialCompletion } from "../utils/trainingDomain";
+import {
+  getLocationSpritePath,
+  LOCATION_TYPE_SPECS,
+  type MapLocation,
+} from "../utils/mapSelectors";
 import { QUEST_RANKS, calculateMissionRewards } from "../utils/questBalance";
 import {
   getHoyAlerts,
@@ -41,6 +46,9 @@ interface HoyViewProps {
   inventoryItems: InventoryItem[];
   chests: Chest[];
   availablePercentage: number;
+  activeLocation: MapLocation | null;
+  worldLogCount: number;
+  onOpenWorldLog: () => void;
 }
 
 function HoyView({
@@ -59,6 +67,9 @@ function HoyView({
   inventoryItems,
   chests,
   availablePercentage,
+  activeLocation,
+  worldLogCount,
+  onOpenWorldLog,
 }: HoyViewProps) {
   const { navigateTo } = useNavigation();
   const [daysSinceLastVisit] = useState<number | null>(() =>
@@ -84,6 +95,7 @@ function HoyView({
     customRoutines,
     logs: trainingLogs,
     trialCompletions,
+    currentLocationType: activeLocation?.location_type ?? null,
   });
   const alerts = getHoyAlerts({
     inventoryItems,
@@ -322,6 +334,71 @@ function HoyView({
             Mostrando 5 de {dueTodayMissions.length} misiones activas hoy.
           </p>
         )}
+      </section>
+
+      {/* 3b. Bloque TU MUNDO (Localidad Activa + Mapa + Bitácora) */}
+      <section className="bg-surface-container-lowest border border-outline-variant/60 p-4 lg:p-5 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className="p-2 bg-surface-container border border-outline-variant/60 shrink-0">
+            <img
+              src={
+                activeLocation
+                  ? getLocationSpritePath(
+                      activeLocation.sprite_key,
+                      activeLocation.location_type
+                    )
+                  : "/locations/loc-hogar.png"
+              }
+              alt={activeLocation?.name ?? "Mapa del mundo"}
+              className={`w-11 h-11 ${activeLocation ? "" : "opacity-60"}`}
+              style={{ imageRendering: "pixelated" }}
+            />
+          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-space">
+              <span className="font-bold tracking-widest text-secondary">
+                TU MUNDO
+              </span>
+              {activeLocation && (
+                <>
+                  <span className="text-outline-variant">·</span>
+                  <span className="text-primary font-bold">
+                    {LOCATION_TYPE_SPECS[activeLocation.location_type].shortTag}
+                  </span>
+                </>
+              )}
+            </div>
+            <h3 className="font-space font-bold text-sm sm:text-base text-on-surface truncate mt-0.5">
+              {activeLocation
+                ? `Estás en: ${activeLocation.name}`
+                : "Sin localidad activa en el mapa"}
+            </h3>
+            <p className="font-geist text-xs text-on-surface-variant truncate">
+              {activeLocation
+                ? `Loseta (${activeLocation.grid_x}, ${activeLocation.grid_y}) · ${activeLocation.visits_count} ${
+                    activeLocation.visits_count === 1 ? "visita" : "visitas"
+                  }`
+                : "Anclá tus lugares reales para contextualizar tus entrenamientos y bitácora."}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={onOpenWorldLog}
+            className="min-h-[44px] px-3.5 py-2 bg-surface-container border border-secondary/60 text-secondary hover:bg-secondary hover:text-on-secondary font-space font-bold text-xs tracking-wider transition-colors cursor-pointer"
+          >
+            BITÁCORA ({worldLogCount})
+          </button>
+          <button
+            type="button"
+            onClick={() => navigateTo("mapa")}
+            className="min-h-[44px] px-4 py-2 bg-primary text-on-primary font-space font-bold text-xs tracking-wider hover:brightness-110 transition-all cursor-pointer"
+          >
+            IR AL MAPA
+          </button>
+        </div>
       </section>
 
       {/* Grid inferior: Entrenamiento Sugerido + Alertas */}

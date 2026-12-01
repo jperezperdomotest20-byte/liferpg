@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
+import { useOptionalWorldLog } from "../context/worldLogStore";
 import { supabase } from "../supabaseClient";
+import { buildDebtSettledLogInput } from "../utils/worldLog";
 
 export interface Debt {
   id: string;
@@ -29,6 +31,7 @@ export interface NewDebt {
 }
 
 export function useDebts() {
+  const { logWorldEvent } = useOptionalWorldLog();
   const [debts, setDebts] = useState<Debt[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -227,6 +230,16 @@ export function useDebts() {
   setDebts((prev) =>
     prev.map((d) => (d.id === debtId ? updatedDebt : d))
   );
+
+  if (newStatus === "settled") {
+    void logWorldEvent(
+      buildDebtSettledLogInput({
+        personName: currentDebt.person_name,
+        direction: currentDebt.direction,
+        amountTotal: currentDebt.amount_total,
+      })
+    );
+  }
 
   return { error: null, isSettled: newStatus === "settled" };
 }  

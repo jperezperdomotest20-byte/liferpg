@@ -5,6 +5,10 @@ import type {
   TrainingLog,
   WorkoutCompletionResult,
 } from "../hooks/useTraining";
+import {
+  getPreferredEquipmentModeForLocation,
+  type MapLocation,
+} from "../utils/mapSelectors";
 import { QUEST_RANKS, WEEKDAY_LABELS } from "../utils/questBalance";
 import {
   BUILD_IDS,
@@ -105,6 +109,7 @@ interface EntrenamientoViewProps {
   } | null;
   onConsumePendingLaunch?: () => void;
   onArenaActiveChange?: (active: boolean) => void;
+  activeLocation?: MapLocation | null;
 }
 
 type TrainingSubView = "builds" | "trials" | "prs";
@@ -112,7 +117,7 @@ type EquipmentFilter = "all" | EquipmentMode;
 
 const EQUIPMENT_FILTER_STORAGE_KEY = "liferpg_training_equipment_filter_v1";
 
-function loadInitialEquipmentFilter(): EquipmentFilter {
+function loadSavedEquipmentFilter(): EquipmentFilter | null {
   try {
     const saved = localStorage.getItem(EQUIPMENT_FILTER_STORAGE_KEY);
     if (saved === "con_equipo" || saved === "cero_equipo" || saved === "all") {
@@ -121,7 +126,7 @@ function loadInitialEquipmentFilter(): EquipmentFilter {
   } catch {
     // ignore storage read errors
   }
-  return "all";
+  return null;
 }
 
 interface ActiveRestTimerState {
@@ -230,11 +235,16 @@ function EntrenamientoView({
   pendingLaunch,
   onConsumePendingLaunch,
   onArenaActiveChange,
+  activeLocation = null,
 }: EntrenamientoViewProps) {
   const [subView, setSubView] = useState<TrainingSubView>("builds");
-  const [equipmentFilter, setEquipmentFilter] = useState<EquipmentFilter>(() =>
-    loadInitialEquipmentFilter()
+  const [manualEquipmentFilter, setManualEquipmentFilter] =
+    useState<EquipmentFilter | null>(() => loadSavedEquipmentFilter());
+  const locationEquipmentDefault = getPreferredEquipmentModeForLocation(
+    activeLocation?.location_type
   );
+  const equipmentFilter: EquipmentFilter =
+    manualEquipmentFilter ?? locationEquipmentDefault ?? "all";
   const [selectedBuildOverride, setSelectedBuildOverride] =
     useState<BuildId | null>(() => pendingLaunch?.buildId ?? null);
   const viewedBuild = selectedBuildOverride ?? activeBuild;
@@ -528,13 +538,14 @@ function EntrenamientoView({
   const weeklyXpEarned = weeklyLogs.reduce((acc, l) => acc + l.xp_awarded, 0);
   const consecutiveIntenseDays = getConsecutiveIntenseTrainingDays(logs);
 
-  useEffect(() => {
+  function handleSelectEquipmentFilter(nextFilter: EquipmentFilter) {
+    setManualEquipmentFilter(nextFilter);
     try {
-      localStorage.setItem(EQUIPMENT_FILTER_STORAGE_KEY, equipmentFilter);
+      localStorage.setItem(EQUIPMENT_FILTER_STORAGE_KEY, nextFilter);
     } catch {
       // ignore storage write errors
     }
-  }, [equipmentFilter]);
+  }
 
   const routinesForBuild: TrainingRoutine[] = [
     ...(equippedSubclassSpec?.routines ?? []),
@@ -2296,7 +2307,13 @@ function EntrenamientoView({
                   <div className="text-xs font-space text-on-surface-variant">
                     Modalidad de entrenamiento{" "}
                     <span className="text-outline">
-                      (Cero equipo usa solo cuerpo, suelo y pared)
+                      (
+                      {manualEquipmentFilter === null &&
+                      locationEquipmentDefault &&
+                      activeLocation
+                        ? `Sugerida por ${activeLocation.name}`
+                        : "Cero equipo usa solo cuerpo, suelo y pared"}
+                      )
                     </span>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -2321,7 +2338,7 @@ function EntrenamientoView({
                         <button
                           key={opt.id}
                           type="button"
-                          onClick={() => setEquipmentFilter(opt.id)}
+                          onClick={() => handleSelectEquipmentFilter(opt.id)}
                           className={`px-3 py-1.5 font-space font-bold text-xs border transition-colors whitespace-nowrap tabular-nums cursor-pointer ${
                             active
                               ? "bg-surface-container-high text-primary border-primary/70"
@@ -2342,7 +2359,7 @@ function EntrenamientoView({
                     </p>
                     <button
                       type="button"
-                      onClick={() => setEquipmentFilter("all")}
+                      onClick={() => handleSelectEquipmentFilter("all")}
                       className="px-3.5 py-1.5 bg-surface-container-lowest border border-primary/60 text-primary font-space font-bold text-xs cursor-pointer"
                     >
                       Mostrar todas las rutinas
