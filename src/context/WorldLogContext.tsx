@@ -34,6 +34,7 @@ export function WorldLogProvider({
     setCurrentLocation,
     markOnboardingCompleted,
     clearDeletedLocation,
+    setActiveEncounterId,
   } = useWorldState(userId);
 
   const activeLocation = getActiveLocation(locations, worldState);
@@ -81,6 +82,7 @@ export function WorldLogProvider({
         setCurrentLocation,
         markOnboardingCompleted,
         clearDeletedLocation,
+        setActiveEncounterId,
       }}
     >
       {children}

@@ -43,6 +43,7 @@ export interface WorldContextValue {
     deletedLocationId: string,
     fallbackLocation: MapLocation | null
   ) => Promise<void>;
+  setActiveEncounterId: (encounterId: string | null) => Promise<void>;
 }
 
 export const WorldLogContext = createContext<WorldContextValue | null>(null);

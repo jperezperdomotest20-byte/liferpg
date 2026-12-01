@@ -20,6 +20,7 @@ export interface NavigationParams {
   buildId?: BuildId;
   openNewMission?: boolean;
   highlightChestAlert?: boolean;
+  openGuildBoard?: boolean;
 }
 
 export interface NavigationContextValue {

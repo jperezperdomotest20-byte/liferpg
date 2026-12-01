@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigation } from "../context/navigationStore";
 import { useRegisterModalOverlay } from "../context/uiOverlayStore";
 import { useWorldContext } from "../context/worldLogStore";
+import type {
+  CombatViewModel,
+  GuildMissionRecord,
+  VitalityPenaltySummary,
+} from "../utils/combat/types";
 import {
   computeTravelDurationMs,
   interpolateIsoPosition,
@@ -24,9 +30,22 @@ import {
   buildTravelLogInput,
 } from "../utils/worldLog";
 import { getLocationVoiceLines } from "../utils/worldVoice";
+import GuildBoardModal from "./GuildBoardModal";
 import WorldDialogueBox from "./WorldDialogueBox";
 import WorldLogModal from "./WorldLogModal";
 import WorldMap from "./WorldMap";
+
+interface MapaViewProps {
+  userId: string;
+  guildMissionsLoading: boolean;
+  availableGuildMissions: readonly GuildMissionRecord[];
+  acceptedGuildMissions: readonly GuildMissionRecord[];
+  vitalitySummary: VitalityPenaltySummary;
+  preparedCombatSummary: CombatViewModel | null;
+  combatActionError: string | null;
+  onAcceptGuildMission: (missionId: string) => Promise<{ error: string | null }>;
+  onAbandonStagedEncounter: () => Promise<unknown>;
+}
 
 interface LocationFormState {
   mode: "create" | "edit";
@@ -46,7 +65,17 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-function MapaView({ userId }: { userId: string }) {
+function MapaView({
+  userId,
+  guildMissionsLoading,
+  availableGuildMissions,
+  acceptedGuildMissions,
+  vitalitySummary,
+  preparedCombatSummary,
+  combatActionError,
+  onAcceptGuildMission,
+  onAbandonStagedEncounter,
+}: MapaViewProps) {
   const {
     logEntries,
     logLoading,
@@ -87,7 +116,11 @@ function MapaView({ userId }: { userId: string }) {
     lines: string[];
   } | null>(null);
 
+  const { navParams, clearNavParams } = useNavigation();
   const [worldLogOpen, setWorldLogOpen] = useState(false);
+  const [guildBoardOpen, setGuildBoardOpen] = useState(() =>
+    Boolean(navParams?.openGuildBoard)
+  );
   const [selectedPresetKeys, setSelectedPresetKeys] = useState<string[]>(() =>
     DEFAULT_ONBOARDING_LOCATIONS.map((p) => p.key)
   );
@@ -95,6 +128,12 @@ function MapaView({ userId }: { userId: string }) {
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   useRegisterModalOverlay(formState !== null);
+
+  useEffect(() => {
+    if (navParams?.openGuildBoard) {
+      clearNavParams();
+    }
+  }, [navParams, clearNavParams]);
 
   const rafRef = useRef<number | null>(null);
   useEffect(() => {
@@ -374,8 +413,21 @@ function MapaView({ userId }: { userId: string }) {
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
+            onClick={() => setGuildBoardOpen(true)}
+            className="min-h-[44px] px-3.5 py-2 bg-surface-container border border-primary/70 text-primary hover:bg-primary hover:text-on-primary font-space font-bold text-xs tracking-wider flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-[18px]">
+              assignment
+            </span>
+            <span>
+              TABLÓN DEL GREMIO ({availableGuildMissions.length})
+            </span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setWorldLogOpen(true)}
-            className="min-h-[44px] px-3.5 py-2 bg-surface-container border border-secondary/60 text-secondary hover:bg-secondary hover:text-on-secondary font-space font-bold text-xs tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="min-h-[44px] px-3.5 py-2 bg-surface-container border border-secondary/60 text-secondary hover:bg-secondary hover:text-on-secondary font-space font-bold text-xs tracking-wider flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <span className="material-symbols-outlined text-[18px]">
               menu_book
@@ -386,7 +438,7 @@ function MapaView({ userId }: { userId: string }) {
           <button
             type="button"
             onClick={() => openCreateModal()}
-            className="min-h-[44px] px-3.5 py-2 bg-primary text-on-primary font-space font-bold text-xs tracking-wider flex items-center gap-1.5 hover:brightness-110 transition-all cursor-pointer"
+            className="min-h-[44px] px-3.5 py-2 bg-primary text-on-primary font-space font-bold text-xs tracking-wider flex items-center gap-1.5 hover:brightness-110 transition-all whitespace-nowrap shrink-0 cursor-pointer"
           >
             <span className="material-symbols-outlined text-[18px]">
               add_location_alt
@@ -982,6 +1034,20 @@ function MapaView({ userId }: { userId: string }) {
         entries={logEntries}
         loading={logLoading}
         onClose={() => setWorldLogOpen(false)}
+      />
+
+      {/* Guild Board Modal (Fase 2A) */}
+      <GuildBoardModal
+        isOpen={guildBoardOpen}
+        onClose={() => setGuildBoardOpen(false)}
+        availableMissions={availableGuildMissions}
+        acceptedMissions={acceptedGuildMissions}
+        loading={guildMissionsLoading}
+        vitalitySummary={vitalitySummary}
+        preparedSummary={preparedCombatSummary}
+        actionError={combatActionError}
+        onAcceptMission={onAcceptGuildMission}
+        onAbandonStaged={onAbandonStagedEncounter}
       />
 
       {/* Undertale Dialogue Box */}

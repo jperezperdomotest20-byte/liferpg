@@ -10,6 +10,7 @@ import type {
   TrainingRoutine,
 } from "../utils/trainingBuilds";
 import type { SubclassId, TrialCompletion } from "../utils/trainingDomain";
+import type { VitalityPenaltySummary } from "../utils/combat/types";
 import {
   getLocationSpritePath,
   LOCATION_TYPE_SPECS,
@@ -49,6 +50,9 @@ interface HoyViewProps {
   activeLocation: MapLocation | null;
   worldLogCount: number;
   onOpenWorldLog: () => void;
+  guildAvailableCount: number;
+  vitalitySummary: VitalityPenaltySummary;
+  stagedEncounterMonsterName?: string | null;
 }
 
 function HoyView({
@@ -70,6 +74,9 @@ function HoyView({
   activeLocation,
   worldLogCount,
   onOpenWorldLog,
+  guildAvailableCount,
+  vitalitySummary,
+  stagedEncounterMonsterName,
 }: HoyViewProps) {
   const { navigateTo } = useNavigation();
   const [daysSinceLastVisit] = useState<number | null>(() =>
@@ -400,6 +407,45 @@ function HoyView({
           </button>
         </div>
       </section>
+
+      {/* 3c. Tablón del Gremio y Vitalidad (Fase 2A) */}
+      {(guildAvailableCount > 0 || stagedEncounterMonsterName) && (
+        <section className="bg-surface-container-lowest border border-outline-variant/60 p-4 lg:p-5 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-space text-on-surface-variant">
+              <span className="font-bold tracking-wider text-primary">
+                TABLÓN DEL GREMIO
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="tabular-nums">
+                Vitalidad {vitalitySummary.currentVitality}/{vitalitySummary.maxVitality}
+              </span>
+            </div>
+            <h3 className="font-space font-bold text-sm sm:text-base text-on-surface truncate mt-0.5">
+              {stagedEncounterMonsterName
+                ? `Encuentro preparado: ${stagedEncounterMonsterName}`
+                : `${guildAvailableCount} ${
+                    guildAvailableCount === 1
+                      ? "contrato disponible hoy"
+                      : "contratos disponibles hoy"
+                  }`}
+            </h3>
+            <p className="font-geist text-xs text-on-surface-variant">
+              {stagedEncounterMonsterName
+                ? "Contrato sellado y listo en el mapa (Arena visual en Fase 2B)."
+                : "Acepta contratos diarios sin penalización por dejarlos pasar."}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => navigateTo("mapa", { openGuildBoard: true })}
+            className="min-h-[44px] px-4 py-2 bg-surface-container border border-primary/70 text-primary hover:bg-primary hover:text-on-primary font-space font-bold text-xs tracking-wider transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            VER TABLÓN ({guildAvailableCount})
+          </button>
+        </section>
+      )}
 
       {/* Grid inferior: Entrenamiento Sugerido + Alertas */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">

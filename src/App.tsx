@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useAuth } from "./hooks/useAuth";
 import { useTransactions, type GroupedTransactionInput, type NewTransaction } from "./hooks/useTransactions";
 import { useChests, type NewChest } from "./hooks/useChests";
@@ -10,6 +10,10 @@ import { useInventory, type InventoryItem, type NewInventoryItem } from "./hooks
 import { useShop, type ShopReward } from "./hooks/useShop";
 import { useTraining } from "./hooks/useTraining";
 import { useUserProfile } from "./hooks/useUserProfile";
+import { usePlayerVitality } from "./hooks/usePlayerVitality";
+import { useGuildMissions } from "./hooks/useGuildMissions";
+import { useInventoryMaterials } from "./hooks/useInventoryMaterials";
+import { useCombatSession } from "./hooks/useCombatSession";
 import {
   isBgmAudioRunning,
   loadBgmPreference,
@@ -29,7 +33,6 @@ import ChestsView from "./components/ChestsView";
 import AuthView from "./components/AuthView";
 import Header from "./components/Header";
 import HoyView from "./components/HoyView";
-import MapaView from "./components/MapaView";
 import OfflineIndicator from "./components/OfflineIndicator";
 import PWAInstallButton from "./components/PWAInstallButton";
 import QuickAddFab from "./components/QuickAddFab";
@@ -37,11 +40,13 @@ import { Tabs, type TabId } from "./components/Tabs";
 import ContableView from "./components/ContableView";
 import InventarioView from "./components/InventarioView";
 import MisionesView from "./components/MisionesView";
-import EntrenamientoView from "./components/EntrenamientoView";
-import PerfilView from "./components/PerfilView";
 import ShopView from "./components/ShopView";
 import WorldLogModal from "./components/WorldLogModal";
 import XpFeedback from "./components/XpFeedback";
+
+const MapaView = lazy(() => import("./components/MapaView"));
+const EntrenamientoView = lazy(() => import("./components/EntrenamientoView"));
+const PerfilView = lazy(() => import("./components/PerfilView"));
 
 function PixelSoulHeart({ className = "w-7 h-7" }: { className?: string }) {
   return (
@@ -104,7 +109,13 @@ function AuthenticatedApp({
 }) {
   const { activeTab, navParams, launchNonce, navigateTo, clearNavParams } =
     useNavigation();
-  const { activeLocation, logEntries, logLoading } = useWorldContext();
+  const {
+    activeLocation,
+    logEntries,
+    logLoading,
+    worldState,
+    setActiveEncounterId,
+  } = useWorldContext();
   const setActiveTab = (t: TabId) => navigateTo(t);
   const [isTrainingArenaActive, setIsTrainingArenaActive] = useState(false);
   const [hoyWorldLogOpen, setHoyWorldLogOpen] = useState(false);
@@ -254,6 +265,25 @@ function AuthenticatedApp({
     uploadAvatar,
     removeAvatar,
   } = useUserProfile(userId);
+
+  const playerVitality = usePlayerVitality(userId);
+  const guildMissions = useGuildMissions(userId);
+  const inventoryMaterials = useInventoryMaterials(userId);
+  const combatSession = useCombatSession({
+    userId,
+    missions: guildMissions.missions,
+    activeEncounterId: worldState.active_encounter_id,
+    vitalitySummary: playerVitality.summary,
+    onSetActiveEncounterId: setActiveEncounterId,
+    onAcceptMission: guildMissions.acceptMission,
+    onCompleteMission: guildMissions.completeMission,
+    onFailMission: guildMissions.failMission,
+    onAbandonMission: guildMissions.abandonMission,
+    onRecordCombatVitality: playerVitality.recordCombatOutcome,
+    onAddDropsBatch: inventoryMaterials.addDropsBatch,
+    getMissesSinceRare: inventoryMaterials.getMissesSinceRare,
+    setMissesSinceRare: inventoryMaterials.setMissesSinceRare,
+  });
 
   async function applyMissionResult(res: MissionActionResult) {
     if (res.error || (res.xpAwarded <= 0 && res.goldAwarded <= 0)) return;
@@ -654,10 +684,38 @@ function AuthenticatedApp({
                 activeLocation={activeLocation}
                 worldLogCount={logEntries.length}
                 onOpenWorldLog={() => setHoyWorldLogOpen(true)}
+                guildAvailableCount={guildMissions.availableMissions.length}
+                vitalitySummary={playerVitality.summary}
+                stagedEncounterMonsterName={
+                  combatSession.preparedSummary &&
+                  combatSession.preparedSummary.status !== "resolved"
+                    ? combatSession.preparedSummary.monsterName
+                    : null
+                }
               />
             )}
 
-            {activeTab === "mapa" && <MapaView userId={userId} />}
+            {activeTab === "mapa" && (
+              <Suspense
+                fallback={
+                  <div className="py-12 text-center font-space text-xs text-on-surface-variant animate-pulse">
+                    Cargando mapa del mundo...
+                  </div>
+                }
+              >
+                <MapaView
+                  userId={userId}
+                  guildMissionsLoading={guildMissions.loading}
+                  availableGuildMissions={guildMissions.availableMissions}
+                  acceptedGuildMissions={guildMissions.acceptedMissions}
+                  vitalitySummary={playerVitality.summary}
+                  preparedCombatSummary={combatSession.preparedSummary}
+                  combatActionError={combatSession.actionError}
+                  onAcceptGuildMission={combatSession.startEncounter}
+                  onAbandonStagedEncounter={combatSession.abandonEncounter}
+                />
+              </Suspense>
+            )}
 
             {activeTab === "contable" && (
               <div className="flex flex-col gap-6">
@@ -733,42 +791,50 @@ function AuthenticatedApp({
             )}
 
             {activeTab === "entrenamiento" && (
-              <EntrenamientoView
-                key={`training-${launchNonce}`}
-                activeBuild={activeBuild}
-                equippedSubclasses={equippedSubclasses}
-                subclassSessions={subclassSessions}
-                bodyWeightKg={bodyWeightKg}
-                customRoutines={customRoutines}
-                logs={trainingLogs}
-                personalRecords={personalRecords}
-                trialCompletions={trialCompletions}
-                unlockedTitles={unlockedTitles}
-                sessionsByBuild={sessionsByBuild}
-                masteryPointsByBuild={masteryPointsByBuild}
-                loading={trainingLoading}
-                onSelectBuild={selectBuild}
-                onSelectSubclass={selectSubclass}
-                onUpdateBodyWeight={updateBodyWeightKg}
-                onAddRoutine={addCustomRoutine}
-                onDeleteRoutine={deleteCustomRoutine}
-                getLastExerciseSession={getLastExerciseSession}
-                onCompleteWorkout={handleCompleteWorkout}
-                onDeclareTrialCompleted={handleDeclareTrialCompleted}
-                onSendRoutineToMissions={addMission}
-                pendingLaunch={
-                  navParams?.routineId
-                    ? {
-                        routineId: navParams.routineId,
-                        buildId: navParams.buildId,
-                        autoStart: navParams.autoStart,
-                      }
-                    : null
+              <Suspense
+                fallback={
+                  <div className="py-12 text-center font-space text-xs text-on-surface-variant animate-pulse">
+                    Cargando módulo de entrenamiento...
+                  </div>
                 }
-                onConsumePendingLaunch={clearNavParams}
-                onArenaActiveChange={setIsTrainingArenaActive}
-                activeLocation={activeLocation}
-              />
+              >
+                <EntrenamientoView
+                  key={`training-${launchNonce}`}
+                  activeBuild={activeBuild}
+                  equippedSubclasses={equippedSubclasses}
+                  subclassSessions={subclassSessions}
+                  bodyWeightKg={bodyWeightKg}
+                  customRoutines={customRoutines}
+                  logs={trainingLogs}
+                  personalRecords={personalRecords}
+                  trialCompletions={trialCompletions}
+                  unlockedTitles={unlockedTitles}
+                  sessionsByBuild={sessionsByBuild}
+                  masteryPointsByBuild={masteryPointsByBuild}
+                  loading={trainingLoading}
+                  onSelectBuild={selectBuild}
+                  onSelectSubclass={selectSubclass}
+                  onUpdateBodyWeight={updateBodyWeightKg}
+                  onAddRoutine={addCustomRoutine}
+                  onDeleteRoutine={deleteCustomRoutine}
+                  getLastExerciseSession={getLastExerciseSession}
+                  onCompleteWorkout={handleCompleteWorkout}
+                  onDeclareTrialCompleted={handleDeclareTrialCompleted}
+                  onSendRoutineToMissions={addMission}
+                  pendingLaunch={
+                    navParams?.routineId
+                      ? {
+                          routineId: navParams.routineId,
+                          buildId: navParams.buildId,
+                          autoStart: navParams.autoStart,
+                        }
+                      : null
+                  }
+                  onConsumePendingLaunch={clearNavParams}
+                  onArenaActiveChange={setIsTrainingArenaActive}
+                  activeLocation={activeLocation}
+                />
+              </Suspense>
             )}
 
             {activeTab === "tienda" && (
@@ -783,42 +849,50 @@ function AuthenticatedApp({
             )}
 
             {activeTab === "perfil" && (
-              <PerfilView
-                userEmail={userEmail}
-                profile={userProfile}
-                profileLoading={profileLoading}
-                uploadingAvatar={uploadingAvatar}
-                onSaveProfile={saveProfileDetails}
-                onUploadAvatar={uploadAvatar}
-                onRemoveAvatar={removeAvatar}
-                stats={stats}
-                xpNext={xpNext}
-                rankTitle={rankTitle}
-                balance={balance}
-                totalIncome={totalIncome}
-                totalExpenses={totalExpenses}
-                chests={chests}
-                debts={debts.debts}
-                inventoryItems={inventoryItems}
-                criticalItemsCount={criticalItems.length}
-                averageDurability={averageDurability}
-                dueTodayCount={dueTodayMissions.length}
-                upcomingCount={upcomingMissions.length}
-                pausedCount={pausedMissions.length}
-                completedMissions={completedMissions}
-                shopRewards={shopRewards}
-                activeBuild={activeBuild}
-                equippedSubclasses={equippedSubclasses}
-                subclassSessions={subclassSessions}
-                bodyWeightKg={bodyWeightKg}
-                trainingLogs={trainingLogs}
-                personalRecords={personalRecords}
-                trialCompletions={trialCompletions}
-                unlockedTitles={unlockedTitles}
-                sessionsByBuild={sessionsByBuild}
-                masteryPointsByBuild={masteryPointsByBuild}
-                onNavigateTab={setActiveTab}
-              />
+              <Suspense
+                fallback={
+                  <div className="py-12 text-center font-space text-xs text-on-surface-variant animate-pulse">
+                    Cargando perfil del aventurero...
+                  </div>
+                }
+              >
+                <PerfilView
+                  userEmail={userEmail}
+                  profile={userProfile}
+                  profileLoading={profileLoading}
+                  uploadingAvatar={uploadingAvatar}
+                  onSaveProfile={saveProfileDetails}
+                  onUploadAvatar={uploadAvatar}
+                  onRemoveAvatar={removeAvatar}
+                  stats={stats}
+                  xpNext={xpNext}
+                  rankTitle={rankTitle}
+                  balance={balance}
+                  totalIncome={totalIncome}
+                  totalExpenses={totalExpenses}
+                  chests={chests}
+                  debts={debts.debts}
+                  inventoryItems={inventoryItems}
+                  criticalItemsCount={criticalItems.length}
+                  averageDurability={averageDurability}
+                  dueTodayCount={dueTodayMissions.length}
+                  upcomingCount={upcomingMissions.length}
+                  pausedCount={pausedMissions.length}
+                  completedMissions={completedMissions}
+                  shopRewards={shopRewards}
+                  activeBuild={activeBuild}
+                  equippedSubclasses={equippedSubclasses}
+                  subclassSessions={subclassSessions}
+                  bodyWeightKg={bodyWeightKg}
+                  trainingLogs={trainingLogs}
+                  personalRecords={personalRecords}
+                  trialCompletions={trialCompletions}
+                  unlockedTitles={unlockedTitles}
+                  sessionsByBuild={sessionsByBuild}
+                  masteryPointsByBuild={masteryPointsByBuild}
+                  onNavigateTab={setActiveTab}
+                />
+              </Suspense>
             )}
           </div>
         </div>

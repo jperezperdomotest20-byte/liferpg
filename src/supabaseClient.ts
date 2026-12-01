@@ -1,4 +1,5 @@
 import { createClient, type AuthChangeEvent, type Session, type SupabaseClient, type User } from "@supabase/supabase-js";
+import { MONSTER_CATALOG } from "./utils/combat/monstersCatalog";
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -310,6 +311,31 @@ function createDefaultDb(): Record<string, Row[]> {
     location_tiles: [],
     player_world_state: [],
     world_log: [],
+    monsters: MONSTER_CATALOG.map((m) => ({
+      id: m.id,
+      key: m.key,
+      name: m.name,
+      location_type: m.location_type,
+      sprite_key: m.sprite_key,
+      base_hp: m.base_hp,
+      base_strength: m.base_strength,
+      base_speed: m.base_speed,
+      base_defense: m.base_defense,
+      physical_profile: m.physical_profile,
+      weakness_tactic: m.weakness_tactic,
+      is_boss: m.is_boss,
+      variant_of: m.variant_of,
+      phase_count: m.phase_count,
+      dialogue_entry: m.dialogue_entry,
+      dialogue_attack: m.dialogue_attack,
+      dialogue_defeat: m.dialogue_defeat,
+      created_at: now,
+    })),
+    player_vitality: [],
+    guild_missions: [],
+    inventory_materials: [],
+    combat_logs: [],
+    material_pity: [],
   };
 }
 
@@ -325,6 +351,34 @@ function loadDb(): Record<string, Row[]> {
       if (!Array.isArray(parsed.location_tiles)) parsed.location_tiles = [];
       if (!Array.isArray(parsed.player_world_state)) parsed.player_world_state = [];
       if (!Array.isArray(parsed.world_log)) parsed.world_log = [];
+      if (!Array.isArray(parsed.monsters) || parsed.monsters.length === 0) {
+        const now = new Date().toISOString();
+        parsed.monsters = MONSTER_CATALOG.map((m) => ({
+          id: m.id,
+          key: m.key,
+          name: m.name,
+          location_type: m.location_type,
+          sprite_key: m.sprite_key,
+          base_hp: m.base_hp,
+          base_strength: m.base_strength,
+          base_speed: m.base_speed,
+          base_defense: m.base_defense,
+          physical_profile: m.physical_profile,
+          weakness_tactic: m.weakness_tactic,
+          is_boss: m.is_boss,
+          variant_of: m.variant_of,
+          phase_count: m.phase_count,
+          dialogue_entry: m.dialogue_entry,
+          dialogue_attack: m.dialogue_attack,
+          dialogue_defeat: m.dialogue_defeat,
+          created_at: now,
+        }));
+      }
+      if (!Array.isArray(parsed.player_vitality)) parsed.player_vitality = [];
+      if (!Array.isArray(parsed.guild_missions)) parsed.guild_missions = [];
+      if (!Array.isArray(parsed.inventory_materials)) parsed.inventory_materials = [];
+      if (!Array.isArray(parsed.combat_logs)) parsed.combat_logs = [];
+      if (!Array.isArray(parsed.material_pity)) parsed.material_pity = [];
       return parsed;
     }
   } catch {
@@ -497,6 +551,8 @@ class MockQueryBuilder implements PromiseLike<QueryResult<any>> {
           ...(this.table === "transactions" ? { category: null, group_id: null, related_debt_id: null, chest_id: null } : {}),
           ...(this.table === "map_locations" ? { is_discovered: true, visits_count: 0, last_visited_at: null, deleted_at: null, description: null } : {}),
           ...(this.table === "world_log" ? { location_id: null, location_name: null, metadata: {} } : {}),
+          ...(this.table === "guild_missions" ? { accepted_at: null, completed_at: null, failed_at: null } : {}),
+          ...(this.table === "combat_logs" ? { drops: [], tactics_used: [] } : {}),
           ...item,
         };
         return base;

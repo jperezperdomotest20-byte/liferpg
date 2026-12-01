@@ -16,6 +16,15 @@ const VALID_EVENT_TYPES = new Set<WorldLogEventType>([
   "travel",
   "location",
   "system",
+  "guild_mission_accepted",
+  "guild_mission_completed",
+  "guild_mission_failed",
+  "guild_mission_expired",
+  "combat_victory",
+  "combat_defeat",
+  "combat_abandon",
+  "material_dropped",
+  "vitality_spent",
 ]);
 
 function normalizeWorldLogEntry(

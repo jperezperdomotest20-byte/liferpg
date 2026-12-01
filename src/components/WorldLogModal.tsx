@@ -31,6 +31,15 @@ const EVENT_TYPE_COLOR: Record<WorldLogEventType, string> = {
   travel: "text-tertiary border-tertiary/50 bg-tertiary-container/15",
   location: "text-primary border-primary/50 bg-surface-container-high",
   system: "text-on-surface-variant border-outline-variant/50 bg-surface-container",
+  guild_mission_accepted: "text-secondary border-secondary/50 bg-secondary/10",
+  guild_mission_completed: "text-primary border-primary/60 bg-primary/15",
+  guild_mission_failed: "text-error border-error/50 bg-error/10",
+  guild_mission_expired: "text-on-surface-variant border-outline-variant/50 bg-surface-container",
+  combat_victory: "text-primary border-primary/60 bg-primary/15",
+  combat_defeat: "text-error border-error/60 bg-error/15",
+  combat_abandon: "text-tertiary border-tertiary/50 bg-tertiary-container/15",
+  material_dropped: "text-secondary border-secondary/50 bg-secondary/10",
+  vitality_spent: "text-error border-error/50 bg-error/10",
 };
 
 function WorldLogModal({

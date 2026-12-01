@@ -114,7 +114,7 @@ export default defineConfig({
     }),
   ],
   define: {
-    __APP_VERSION__: JSON.stringify(pkg.version ?? '1.0.7'),
+    __APP_VERSION__: JSON.stringify(pkg.version ?? '1.1.0'),
     __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
     __COMMIT_HASH__: JSON.stringify(resolveCommitHash()),
   },

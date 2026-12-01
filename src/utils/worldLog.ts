@@ -4,9 +4,25 @@ export type WorldLogEventType =
   | "finance"
   | "travel"
   | "location"
-  | "system";
+  | "system"
+  | "guild_mission_accepted"
+  | "guild_mission_completed"
+  | "guild_mission_failed"
+  | "guild_mission_expired"
+  | "combat_victory"
+  | "combat_defeat"
+  | "combat_abandon"
+  | "material_dropped"
+  | "vitality_spent";
 
-export type WorldLogFilter = "all" | WorldLogEventType;
+export type WorldLogFilter =
+  | "all"
+  | "combat"
+  | "mission"
+  | "training"
+  | "finance"
+  | "travel"
+  | "location";
 
 export interface WorldLogEntry {
   id: string;
@@ -39,6 +55,15 @@ export const WORLD_LOG_EVENT_LABELS: Record<WorldLogEventType, string> = {
   travel: "Viaje",
   location: "Localidad",
   system: "Sistema",
+  guild_mission_accepted: "Gremio",
+  guild_mission_completed: "Gremio ✓",
+  guild_mission_failed: "Gremio ✕",
+  guild_mission_expired: "Gremio",
+  combat_victory: "Victoria",
+  combat_defeat: "Derrota",
+  combat_abandon: "Retirada",
+  material_dropped: "Botín",
+  vitality_spent: "Vitalidad",
 };
 
 export const WORLD_LOG_FILTER_OPTIONS: readonly {
@@ -46,12 +71,25 @@ export const WORLD_LOG_FILTER_OPTIONS: readonly {
   label: string;
 }[] = [
   { id: "all", label: "Todos" },
+  { id: "combat", label: "Combate" },
   { id: "mission", label: "Misiones" },
   { id: "training", label: "Entreno" },
   { id: "finance", label: "Finanzas" },
   { id: "travel", label: "Viajes" },
   { id: "location", label: "Localidades" },
 ] as const;
+
+const COMBAT_EVENT_TYPES = new Set<WorldLogEventType>([
+  "guild_mission_accepted",
+  "guild_mission_completed",
+  "guild_mission_failed",
+  "guild_mission_expired",
+  "combat_victory",
+  "combat_defeat",
+  "combat_abandon",
+  "material_dropped",
+  "vitality_spent",
+]);
 
 export function buildMissionLogInput(params: {
   missionTitle: string;
@@ -189,11 +227,91 @@ export function buildLocationCreatedLogInput(params: {
   };
 }
 
+export function buildGuildMissionAcceptedLogInput(params: {
+  monsterName: string;
+  rank: string;
+  locationType: string;
+  missionId: string;
+}): NewWorldLogInput {
+  return {
+    event_type: "guild_mission_accepted",
+    title: `Encargo aceptado: ${params.monsterName} (Rango ${params.rank})`,
+    narrative: `Sellaste el contrato del Gremio contra ${params.monsterName} en zona ${params.locationType}.`,
+    metadata: {
+      missionId: params.missionId,
+      rank: params.rank,
+      locationType: params.locationType,
+    },
+  };
+}
+
+export function buildCombatOutcomeLogInput(params: {
+  result: "victory" | "defeat" | "abandon";
+  monsterName: string;
+  rank: string;
+  roundsCompleted: number;
+  vitalitySpent: number;
+  missionId: string;
+}): NewWorldLogInput {
+  if (params.result === "victory") {
+    return {
+      event_type: "combat_victory",
+      title: `Victoria ante ${params.monsterName} (Rango ${params.rank})`,
+      narrative: `Derrotaste a ${params.monsterName} tras ${params.roundsCompleted} rondas. Vitalidad invertida: -${params.vitalitySpent}.`,
+      metadata: {
+        missionId: params.missionId,
+        roundsCompleted: params.roundsCompleted,
+        vitalitySpent: params.vitalitySpent,
+      },
+    };
+  }
+  if (params.result === "defeat") {
+    return {
+      event_type: "combat_defeat",
+      title: `Derrota en el frente: ${params.monsterName}`,
+      narrative: `${params.monsterName} superó tus defensas tras ${params.roundsCompleted} rondas. El encargo se perdió y sufriste desgaste (-${params.vitalitySpent} vitalidad).`,
+      metadata: {
+        missionId: params.missionId,
+        roundsCompleted: params.roundsCompleted,
+        vitalitySpent: params.vitalitySpent,
+      },
+    };
+  }
+  return {
+    event_type: "combat_abandon",
+    title: `Retirada táctica: ${params.monsterName}`,
+    narrative: `Detuviste el combate y ${params.monsterName} huyó entre las sombras. Tu vitalidad real permanece intacta.`,
+    metadata: {
+      missionId: params.missionId,
+      roundsCompleted: params.roundsCompleted,
+    },
+  };
+}
+
+export function buildMaterialDropLogInput(params: {
+  dropsSummary: string;
+  monsterName: string;
+  hasRare: boolean;
+}): NewWorldLogInput {
+  return {
+    event_type: "material_dropped",
+    title: params.hasRare ? `Botín raro obtenido` : `Materiales recolectados`,
+    narrative: `Tras vencer a ${params.monsterName} guardaste: ${params.dropsSummary}.`,
+    metadata: {
+      hasRare: params.hasRare,
+      dropsSummary: params.dropsSummary,
+    },
+  };
+}
+
 export function filterWorldLogEntries(
   entries: WorldLogEntry[],
   filter: WorldLogFilter
 ): WorldLogEntry[] {
   if (filter === "all") return entries;
+  if (filter === "combat") {
+    return entries.filter((entry) => COMBAT_EVENT_TYPES.has(entry.event_type));
+  }
   return entries.filter((entry) => entry.event_type === filter);
 }
 

@@ -1,4 +1,4 @@
-# ESTADO DEL PROYECTO — LifeRPG (`v1.0.7`)
+# ESTADO DEL PROYECTO — LifeRPG (`v1.1.0`)
 
 Documento de contexto técnico y funcional para cualquier IA o colaborador que retome el desarrollo. Complementa a `IDEAS.md`: mientras `IDEAS.md` guarda la visión a largo plazo, **`ESTADO.md` describe dónde estamos parados hoy, qué ya funciona en código y qué falta construir.**
 
@@ -6,98 +6,78 @@ Documento de contexto técnico y funcional para cualquier IA o colaborador que r
 
 ## 🧭 Resumen rápido (Dónde estamos)
 
-- **Estado general:** **Horizonte 1 (Núcleo) completado ✅**, **Estética Neo-Retro Dark World integrada ✅**, **Fases 2–3 de Aventura (Gremio de Misiones calibrado + Tienda del Aventurero) implementadas ✅**, **Módulo completo de Entrenamiento (Builds, Subclases, Pruebas A/S, Arena Móvil con Alarmas + Wake Lock) implementado ✅**, **Perfil del Aventurero con Avatar WebP en Supabase Storage implementado ✅**, **Fase 0 (Pantalla `HOY` + Quick-Add FAB + PWA instalable + Voz del Mundo + Navegación profunda) implementada ✅**, y **Fase 1 (Mapa Vivo anclado a localidades reales + Viaje animado + Caja de diálogo Undertale + Bitácora automática `world_log`) implementada ✅**.
-- **Navegación actual:** **8 pestañas** (`HOY` [inicial por defecto en primera visita, con persistencia de última pestaña en `localStorage`], `MAPA`, `CONTABLE`, `INVENTARIO`, `MISIONES`, `ENTRENAMIENTO`, `TIENDA`, `PERFIL`) + barra superior fija + **Quick-Add FAB global** + **footer de versión en producción** (`LifeRPG vX.Y.Z · build YYYY-MM-DD HH:mm UTC · commit ...`).
-- **Stack actual:** React 19 + TypeScript (`~6.0`, `erasableSyntaxOnly` + `verbatimModuleSyntax` + `noUnusedLocals`) + Vite 8 + `vite-plugin-pwa` + Tailwind CSS v4 (`@tailwindcss/vite`) + Oxlint (`npm run lint`) + Supabase JS (`@supabase/supabase-js`).
-- **Persistencia:** Funciona tanto con **Supabase real** (si existen `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`) como en **modo local automático** mediante mock/fallback en `localStorage` (`src/supabaseClient.ts` + fallbacks por hook).
+- **Estado general:** **Horizonte 1 (Núcleo) completado ✅**, **Estética Neo-Retro Dark World integrada ✅**, **Fases 2–3 de Aventura (Gremio + Tienda) implementadas ✅**, **Módulo completo de Entrenamiento (Builds, Subclases, Pruebas A/S, Arena Móvil) implementado ✅**, **Perfil con Avatar WebP ✅**, **Fase 0 (`HOY` + Quick-Add + PWA) ✅**, **Fase 1 (Mapa Vivo `8×8` + Viaje + Bitácora) ✅**, y **Fase 2A (Motor puro de Combate, Vitalidad Semanal, Tablón del Gremio, Tácticas, Drops con Pity y Penalizaciones) implementada ✅**.
+- **Navegación actual:** **8 pestañas** (`HOY`, `MAPA`, `CONTABLE`, `INVENTARIO`, `MISIONES`, `ENTRENAMIENTO`, `TIENDA`, `PERFIL`) + `React.lazy` code-splitting en `MapaView`, `EntrenamientoView` y `PerfilView` + barra superior fija + **Quick-Add FAB global** + **footer de versión en producción**.
+- **Stack actual:** React 19 + TypeScript estricto (`erasableSyntaxOnly` + `verbatimModuleSyntax` + `noUnusedLocals`) + Vite 8 + `vite-plugin-pwa` + Tailwind CSS v4 + Oxlint (`npm run lint`) + Supabase JS.
+- **Persistencia:** Dual automática (**Supabase real** o **mock en `localStorage`** vía `src/supabaseClient.ts` y fallbacks por hook).
 
 ---
 
 ## ⚠️ Reglas de oro y convenciones que NO deben romperse
 
-1. **Sprites propios de cofres (`/public/chests/cofre-*.png`) y localidades (`/public/locations/`):**
-   - Los cofres fueron creados a mano por el usuario (17 colores). **NO reemplazarlos ni eliminarlos**, y mantener siempre `imageRendering: "pixelated"` al renderizarlos.
-   - Los sprites en `public/locations/` (`loc-{hogar,gimnasio,parque,trabajo,cafeteria}.png` a `96×96` y `avatar.png` a `48×48`) son placeholders pixel art listos para que el usuario los sustituya siguiendo `public/locations/README.md`.
-2. **Estética Neo-Retro Dark World:**
-   - Inspirada en *Undertale* / *Deltarune* con acabados modernos (CRT scanlines sutiles, glows suaves, tipografías `Space Mono`, `Press Start 2P` y `Geist`, tokens de color en `src/index.css` como `surface-container-lowest`, `primary: #ffe285`, `secondary: #5de6ff`, `tertiary: #e9dfff`).
+1. **Sprites propios (`/public/chests/` y `/public/locations/`):** mantener intactos los 17 cofres con `imageRendering: "pixelated"` y los sprites pixel art de localidades (`96×96`) y avatar (`48×48`).
+2. **Estética Neo-Retro Dark World:** tokens en `src/index.css` (`surface-container-lowest`, `primary: #ffe285`, `secondary: #5de6ff`, `tertiary: #e9dfff`, `error`), tipografías `Space Mono`, `Press Start 2P`, `Geist`, cero pills estáticos en metadatos.
 3. **Reglas estrictas de TypeScript y Oxlint:**
-   - Usar `import type` para tipos (`verbatimModuleSyntax: true`).
-   - No usar `enum` ni parameter properties (`erasableSyntaxOnly: true`).
-   - **Nunca nombrar funciones no-hook empezando con `use*`** (ej. usar `recordItemUse`, nunca `useItem`), porque `oxlint` aplica `react/rules-of-hooks`.
-   - Mantener `.tsx` exportando solo componentes React (`react/only-export-components`), poniendo contextos/hooks auxiliares en `.ts` (`navigationStore.ts`, `worldLogStore.ts`, `uiOverlayStore.ts`).
-   - No actualizar `.current` de refs ni disparar `setState` síncrono dentro de `useEffect` (`react(refs)`, `react(set-state-in-effect)`).
-4. **Economía sin recompensas arbitrarias:**
-   - Las misiones y rutinas no aceptan XP/Oro manual libre: usan rangos calibrados `E → S` (`src/utils/questBalance.ts`) y la tienda usa tiers calibrados (`50 G`, `110 G`, `220 G`, `450 G`).
+   - `import type` obligatorio para tipos.
+   - Sin `enum` ni parameter properties.
+   - Nunca nombrar funciones no-hook empezando con `use*`.
+   - Mantener lógica pura de combate en `src/utils/combat/` sin React, sin Supabase y sin `Date.now()` interno.
+   - Nunca disparar `setState` síncrono dentro de `useEffect`.
 
 ---
 
 ## ✅ Qué tenemos YA hecho
 
-### 🎨 Identidad visual, Audio BGM, PWA y Shell
-- [x] **Login Neo-Retro (`src/components/AuthView.tsx`):** Portal de acceso con estilo Dark World, corazón SOUL pixelado, scanlines y soporte tanto para Supabase Auth como para sesión demo local.
-- [x] **HUD superior, Navegación profunda y Dashboard (`src/App.tsx`, `src/components/Header.tsx`, `src/components/Tabs.tsx`, `src/context/NavigationContext.tsx`, `src/context/navigationStore.ts`):** Barra fija con emblema SOUL, nivel, XP actual/siguiente, racha diaria, oro disponible, navegación de **8 pestañas** (`HOY`, `MAPA`, `CONTABLE`, `INVENTARIO`, `MISIONES`, `ENTRENAMIENTO`, `TIENDA`, `PERFIL`), acceso rápido al **Perfil**, indicador offline y **BGM chiptune real (`src/utils/bgmAudio.ts`)**.
-- [x] **Pantalla `HOY` + Voz del Mundo + Hitos (`src/components/HoyView.tsx`, `src/utils/hoySelectors.ts`, `src/utils/streakMilestones.ts`, `src/utils/worldVoice.ts`):** Puerta de entrada accionable por defecto con saludo reactivo sin culpa ni LLM, botón principal `EMPEZAR`, top 5 misiones con completado inline, bloque **TU MUNDO** con localidad activa + accesos directos a `IR AL MAPA` y `BITÁCORA`, entrenamiento sugerido contextualizado por localidad (`gimnasio` → `con_equipo`, `parque` → `cero_equipo`), alertas del reino y barra de progreso hacia el próximo hito de racha.
-- [x] **Quick-Add Global + UIOverlayContext (`src/components/QuickAddFab.tsx`, `src/context/UIOverlayContext.tsx`, `src/context/uiOverlayStore.ts`):** FAB flotante abajo a la derecha respetando `safe-area-inset-bottom`, con 4 acciones ligeras, oculto automáticamente ante modales registrados en `UIOverlayContext` (con `MutationObserver` de respaldo) o durante la Arena activa.
-- [x] **PWA Instalable (`vite.config.ts`, `index.html`, `src/main.tsx`, `src/hooks/usePWAInstall.ts`, `src/components/PWAInstallButton.tsx`, `src/hooks/useOnlineStatus.ts`, `src/components/OfflineIndicator.tsx`, `vercel.json`):** `manifest.webmanifest`, iconos pixel-art + favicon SOUL, Service Worker `autoUpdate`, `NetworkOnly` para Supabase y recarga automática en `controllerchange`.
-- [x] **Footer de versión desplegada (`src/components/AppFooter.tsx`, `vite.config.ts`):** Muestra `LifeRPG v<version> · build <YYYY-MM-DD HH:mm> UTC · commit <hash>` + modo de persistencia (`SUPABASE` vs `LOCAL`).
-- [x] **Feedback inmediato (`src/components/XpFeedback.tsx`):** Toasts flotantes de `+XP / +Oro` y modal de **"¡SUBISTE DE NIVEL!"**.
+### ⚔️ Fase 2A — Motor de Combate, Vitalidad y Tablón del Gremio (`v1.1.0`)
+- **Motor puro sin efectos secundarios (`src/utils/combat/`):**
+  - `monstersCatalog.ts`: 5 monstruos base (fuente única compartida cliente/SQL).
+  - `rankScaling.ts`: escalado puro por **rango de misión** (`E`..`S`), independiente de la build del jugador.
+  - `tactics.ts`: 5 tácticas (`brute`, `speed`, `endurance`, `tactical`, `defensive`) con counter de debilidad (~20% menos exigencia física y +15% daño).
+  - `vitalityModel.ts`: pool semanal (`max_vitality = 100`), recuperación diaria fija (`daily_recovery = 15`), déficit acumulable (hasta +30 fatiga inicial y daño al 70%), tope duro a `< min_vitality_to_fight` (`20`) / `0`, coste por victoria (`8..26`), penalización extra por fallo (`+10` vitalidad) y abandono voluntario sin daño real (`0`).
+  - `fatigueModel.ts` & `damageResolver.ts`: vitalidad de sesión (`0..100`), fatiga por reps fallidas / descanso insuficiente / ritmo lento, interrupciones tácticas y guardia defensiva.
+  - `roundPlanner.ts`: encuentro dividido en bloques de `2–3` rondas con pausas narrativas y **puzzle de secuencia para jefes** (`buildBossSequencePuzzle` / `evaluateBossPuzzle`).
+  - `lootResolver.ts`: drops híbridos (material principal determinista ±20%, `20%` secundario, `5%` raro y **pity system** garantizado tras `10` victorias sin raro).
+  - `guildBoard.ts`: generación diaria de `3–5` contratos ponderados (`E/D 50%`, `C/B 35%`, `A/S 15%`), expiración a los `3 días` si no se aceptan, sin duplicar `monster_key + rank` activos.
+  - `combatSelectors.ts`: selector puro `buildCombatViewModel` listo para la UI de Fase 2B.
+- **Hooks de orquestación (`src/hooks/`):**
+  - `usePlayerVitality.ts`, `useGuildMissions.ts`, `useInventoryMaterials.ts`, `useCombatSession.ts` (estados `idle | staging | active | paused | resolved`, persistencia en `combat_logs` y `player_world_state.active_encounter_id`).
+- **Tablón mínimo y Code-Splitting:**
+  - `GuildBoardModal.tsx` accesible desde `MapaView` (botón `TABLÓN DEL GREMIO`) y desde el bloque resumen en `HoyView`, dejando el encuentro preparado en `active_encounter_id` con aviso de Fase 2B.
+  - `App.tsx`: `React.lazy` + `<Suspense>` en `MapaView`, `EntrenamientoView` y `PerfilView`.
 
-### 🗺️ Fase 1 — Mapa Vivo anclado a Localidades Reales, Viaje y Bitácora
-- [x] **Mapa Isométrico SVG (`src/components/WorldMap.tsx`, `src/utils/mapGeometry.ts`):** Grilla `8×8` isométrica estática en SVG (sin motor externo ni canvas pesado), scanlines CRT, senderos entre localidades descubiertas, zoom/pan táctil en móvil (`+`, `−`, reset, drag), partículas sutiles respetando `prefers-reduced-motion`, sprites pixel art (`96×96` localidades, `48×48` avatar) e indicador `AQUÍ ESTÁS`.
-- [x] **Localidades Reales, Asistente y Viaje (`src/components/MapaView.tsx`, `src/hooks/useMapLocations.ts`, `src/hooks/useWorldState.ts`, `src/utils/mapSelectors.ts`):**
-  - 6 tipos (`hogar`, `gimnasio`, `parque`, `trabajo`, `cafeteria`, `custom`) con 5 sprites base intercambiables.
-  - Asistente inicial **opcional y saltable** con 3 localidades base (`Hogar (2,2)`, `Gimnasio (5,2)`, `Parque (3,5)`) y estado vacío con CTA `CREAR MI PRIMERA LOCALIDAD`.
-  - CRUD completo con validación de colisión de losetas y borrado lógico (`deleted_at`), más viaje animado (~1s por interpolación cúbica o instantáneo con `prefers-reduced-motion`) que actualiza `player_world_state.current_location_id` e incrementa `visits_count`.
-- [x] **Caja de Diálogo Estilo Undertale (`src/components/WorldDialogueBox.tsx`, `src/utils/worldVoice.ts`):** Efecto typewriter opcional (respeta `prefers-reduced-motion`), soporte de teclado (`Enter`/`Espacio`/`Escape`), speaker contextual y uso al inspeccionar localidad, al llegar tras viajar y en la primera apertura diaria de la bitácora.
-- [x] **Bitácora Narrativa Automática (`src/components/WorldLogModal.tsx`, `src/hooks/useWorldLog.ts`, `src/context/WorldLogContext.tsx`, `src/context/worldLogStore.ts`, `src/utils/worldLog.ts`):**
-  - Registro automático sin LLM ante: misión completada (`useMissions`), entrenamiento completado (`useTraining`), deuda saldada (`useDebts`), gasto/ingreso relevante ≥ 50 (`useTransactions`), viajes y creación de localidades.
-  - Tope FIFO de 200 entradas, filtros por tipo (`Todos`, `Misiones`, `Entreno`, `Finanzas`, `Viajes`, `Localidades`) y anclaje automático a `activeLocation`.
-- [x] **Integraciones Contextuales Ligeras:**
-  - `HoyView.tsx`: bloque `TU MUNDO` + sugerencia de entreno según localidad activa.
-  - `MisionesView.tsx`: chip interactivo `"📍 Sugeridas para: [nombre]"` que filtra misiones afines a la localidad actual.
-  - `EntrenamientoView.tsx`: modalidad por defecto (`con_equipo` en `gimnasio`, `cero_equipo` en `parque`) cuando el jugador no guardó una preferencia manual previa.
+#### 📊 Catálogo base de Monstruos y Escalado por Rango
+| Key | Nombre | Localidad | HP / FUE / VEL / DEF | Perfil físico | Debilidad |
+| --- | --- | --- | --- | --- | --- |
+| `polvo_sedentario` | Espectro de Sofá | `hogar` | `90 / 11 / 6 / 7` | `mixed` | `speed` |
+| `golem_hierro` | Gólem de Hierro Frío | `gimnasio` | `145 / 19 / 6 / 15` | `explosive` | `tactical` |
+| `ciervo_bruma` | Ciervo de Bruma | `parque` | `115 / 13 / 15 / 8` | `endurance` | `endurance` |
+| `escriba_burocracia` | Escriba del Plazo | `trabajo` | `110 / 14 / 10 / 12` | `mixed` | `brute` |
+| `sirena_cafeina` | Autómata de Vigilia | `cafeteria` | `95 / 12 / 13 / 9` | `explosive` | `defensive` |
 
-### 🟢 Horizonte 1 — Núcleo Contable, Inventario, Misiones, Tienda, Entrenamiento y Perfil
-- [x] **Contable, Cofres y Deudas (`ChestsView`, `ContableView`, `DebtsPanel`)** con 17 sprites propios y reparto porcentual.
-- [x] **Inventario con durabilidad (`InventarioView`, `useInventory`)** y reparación vinculada a cofres.
-- [x] **Gremio de Misiones calibrado + Recordatorios locales (`MisionesView`, `useMissions`, `useMissionReminders`)**.
-- [x] **Tienda del Aventurero (`ShopView`, `useShop`)** en tiers calibrados.
-- [x] **Entrenamiento, Builds, Subclases, Pruebas A/S y Arena Móvil (`EntrenamientoView`, `ExerciseSessionCard`, `useTraining`)**.
-- [x] **Perfil del Aventurero + Avatar WebP (`PerfilView`, `useUserProfile`)** con bucket `avatars`.
+**Fórmula de escalado (`rankScaling.ts`):**
+- **Rango E / D:** 1 monstruo tier `low` (`0.85×` HP/FUE/DEF, `0.90×` VEL), ajuste fino `0.90×` (E) / `1.00×` (D). Coste vitalidad: `8` (E) / `10` (D).
+- **Rango C / B:** 2–3 monstruos tier `low` + 1 tier `medium` (`1.25×` HP, `1.20×` FUE/DEF, `1.10×` VEL), ajuste fino `1.00×` (C) / `1.12×` (B). Coste vitalidad: `14` (C) / `18` (B).
+- **Rango A / S:** 2–3 monstruos tier `medium` + 1 tier `high` (`1.65×` HP, `1.55×` FUE, `1.25×` VEL, `1.50×` DEF), ajuste fino `1.05×` (A) / `1.22×` (S, último enemigo marcado como jefe). Coste vitalidad: `22` (A) / `26` (S).
 
----
-
-## 🗄️ Tabla de Persistencia Supabase y Storage
-
-Scripts idempotentes listos en **`supabase/migrations/`**:
-- `supabase/migrations/001_liferpg_full_schema_and_rls.sql`
-- `supabase/migrations/002_verify_schema_and_rls.sql`
-- `supabase/migrations/003_map_locations_and_world_state.sql`
-- `supabase/migrations/004_verify_map_schema.sql`
-
-| Dominio | Tabla / Bucket | Columnas clave / Notas | RLS |
-| --- | --- | --- | --- |
-| Catálogo cofres | `chest_colors` | 17 colores/sprites propios (seed idempotente) | `SELECT` público (`anon, authenticated`) |
-| Contable | `chests`, `transactions`, `debts`, `debts_payments` | `user_id default auth.uid()`, FK opcional a `chests`/`debts`, `group_id` | CRUD por `user_id = auth.uid()` |
-| Jugador | `player_stats` | `level`, `xp`, `total_xp`, `streak_days`, `adventurer_gold` | CRUD por `user_id = auth.uid()` |
-| Inventario | `inventory_items` | `category`, `durability (0-100)`, `replacement_cost`, `uses_count` | CRUD por `user_id = auth.uid()` |
-| Misiones | `missions` | `rank`, `recurrence jsonb`, `reminder_time`, `subtasks jsonb`, `auto_trigger` | CRUD por `user_id = auth.uid()` |
-| Tienda | `shop_rewards` | `tier`, `cost`, `times_redeemed` | CRUD por `user_id = auth.uid()` |
-| Entrenamiento | `training_profiles`, `training_routines`, `training_logs`, `training_personal_records`, `training_trial_completions` | `equipped_subclasses jsonb`, `subclass_sessions jsonb`, `exercises jsonb` | CRUD por `user_id = auth.uid()` |
-| Perfil + Storage | `user_profiles` + Bucket `avatars` (`public = true`) | PK `user_id`, subida bajo `${auth.uid()}/avatar.webp` | Tabla por `user_id = auth.uid()`; Storage lectura pública y escritura por carpeta |
-| **Mapa Vivo (v1.0.7)** | `map_locations`, `location_tiles`, `player_world_state`, `world_log` | Coordenadas `0..7`, índice único parcial en `(user_id, grid_x, grid_y) where deleted_at is null`, `active_encounter_id` preparado para Fase 2, `world_log` indexado por `(user_id, created_at desc)` | CRUD por `user_id = auth.uid()` (`USING` y `WITH CHECK`) |
+### 🗺️ Fase 1 + Fase 0 + Horizonte 1 (Completados y Estables)
+- `HoyView`, `QuickAddFab`, `PWA` instalable, `MapaView`, `WorldMap`, `WorldDialogueBox`, `WorldLogModal`, `ContableView`, `ChestsView`, `DebtsPanel`, `InventarioView`, `MisionesView`, `EntrenamientoView`, `ShopView`, `PerfilView`.
 
 ---
 
-## 🚧 Qué nos falta (Roadmap y Preparación Fase 2)
+## 🗄️ Migraciones Supabase (`supabase/migrations/`)
 
-### ⚫ Fase 2 — Combate, Encuentros y Recompensas (preparado pero NO implementado aún)
-- **Ganchos ya listos en v1.0.7:**
-  - `player_world_state.active_encounter_id`: columna lista para enlazar encuentros activos.
-  - `location_tiles`: tabla con `tile_type` y `metadata jsonb` lista para spawnear casillas especiales/enemigos/drops por localidad.
-  - `world_log` (`event_type` + `metadata jsonb`) y `WorldDialogueBox`: listos para narrar combates y eventos.
-  - `src/utils/streakMilestones.ts`: catálogo limpio con `rewardHint` listo para otorgar premios/títulos en hitos de racha.
-- **Pendiente para Fase 2+:**
-  - Combate por turnos / encuentros físicos ligados a builds y fatiga, bestiario, drops y crafting.
-  - Geolocalización opcional (GPS / QR / NFC) para auto-detectar llegada a localidades reales.
-  - Notificaciones Push en segundo plano (VAPID) y resumen semanal dominical.
+1. `001_liferpg_full_schema_and_rls.sql` + `002_verify_schema_and_rls.sql`: núcleo Horizonte 1 + Storage `avatars`.
+2. `003_map_locations_and_world_state.sql` + `004_verify_map_schema.sql`: `map_locations`, `location_tiles`, `player_world_state`, `world_log`.
+3. **`005_combat_vitality_and_guild_missions.sql` + `006_verify_combat_schema.sql` (v1.1.0):**
+   - Tablas: `player_vitality`, `monsters` (catálogo público `SELECT` + seed de 5 monstruos), `guild_missions`, `inventory_materials`, `combat_logs`, `material_pity`.
+   - Extiende `world_log_event_type_check` con los 9 eventos de combate, gremio, materiales y vitalidad.
+   - RLS `user_id = auth.uid()` en todas las tablas de usuario.
+
+---
+
+## 🚧 Qué sigue — Fase 2B (Arena Visual de Combate)
+
+- **Pendiente para Fase 2B:**
+  - Pantalla visual de encuentro interactivo consumiendo `useCombatSession.preparedSummary` (`CombatViewModel`), selector de táctica por ronda, cronómetro/contador de reps y descanso con alarmas/Wake Lock, sprites de monstruos y SFX de combate.
+  - Visualización de `inventory_materials` y crafting/mejora en inventario/tienda.
+  - Jefes variantes dedicados y encuentros ligados a `location_tiles`.

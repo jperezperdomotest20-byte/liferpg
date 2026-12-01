@@ -181,11 +181,24 @@ export function useWorldState(userId: string) {
     [persistWorldState]
   );
 
+  const setActiveEncounterId = useCallback(
+    async (encounterId: string | null) => {
+      const next: PlayerWorldState = {
+        ...stateRef.current,
+        active_encounter_id: encounterId,
+        updated_at: new Date().toISOString(),
+      };
+      await persistWorldState(next);
+    },
+    [persistWorldState]
+  );
+
   return {
     worldState,
     loading,
     setCurrentLocation,
     markOnboardingCompleted,
     clearDeletedLocation,
+    setActiveEncounterId,
   };
 }
