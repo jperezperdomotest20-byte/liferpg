@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { NewMission } from "../hooks/useMissions";
 import type {
   NewTrainingRoutine,
@@ -43,8 +43,19 @@ import {
   type TrialCompletion,
 } from "../utils/trainingDomain";
 import { getLocalDateStr } from "../utils/questBalance";
+import {
+  isWakeLockSupported,
+  parsePrescriptionDefaults,
+  playCountdownTick,
+  playRestDoneAlarm,
+  playSetDoneAlarm,
+  unlockTrainingAudio,
+} from "../utils/trainingAudio";
+import { BuildPixelEmblem } from "./BuildPixelEmblem";
 import ExerciseHistoryModal from "./ExerciseHistoryModal";
-import ExerciseSessionCard from "./ExerciseSessionCard";
+import ExerciseSessionCard, {
+  type ActiveWorkTimerState,
+} from "./ExerciseSessionCard";
 import RankTrialsPanel from "./RankTrialsPanel";
 import SubclassPanel from "./SubclassPanel";
 import TrainingRoutineForm from "./TrainingRoutineForm";
@@ -87,6 +98,13 @@ interface EntrenamientoViewProps {
   onSendRoutineToMissions: (
     mission: NewMission
   ) => Promise<{ error: string | null }>;
+  pendingLaunch?: {
+    routineId?: string;
+    buildId?: BuildId;
+    autoStart?: boolean;
+  } | null;
+  onConsumePendingLaunch?: () => void;
+  onArenaActiveChange?: (active: boolean) => void;
 }
 
 type TrainingSubView = "builds" | "trials" | "prs";
@@ -106,83 +124,85 @@ function loadInitialEquipmentFilter(): EquipmentFilter {
   return "all";
 }
 
-function BuildPixelEmblem({
-  buildId,
-  className = "w-7 h-7",
-}: {
-  buildId: BuildId;
-  className?: string;
-}) {
-  switch (buildId) {
-    case "guerrero":
-      return (
-        <svg viewBox="0 0 16 16" fill="none" shapeRendering="crispEdges" className={className} aria-hidden="true">
-          <rect x="11" y="2" width="3" height="3" fill="#ffe285" />
-          <rect x="9" y="4" width="3" height="3" fill="#e8def9" />
-          <rect x="7" y="6" width="3" height="3" fill="#e8def9" />
-          <rect x="5" y="8" width="3" height="3" fill="#cfc6af" />
-          <rect x="3" y="7" width="2" height="2" fill="#ffb4ab" />
-          <rect x="7" y="11" width="2" height="2" fill="#ffb4ab" />
-          <rect x="4" y="9" width="3" height="3" fill="#e8c547" />
-          <rect x="2" y="12" width="2" height="2" fill="#98907b" />
-        </svg>
-      );
-    case "runner":
-      return (
-        <svg viewBox="0 0 16 16" fill="none" shapeRendering="crispEdges" className={className} aria-hidden="true">
-          <rect x="2" y="4" width="4" height="2" fill="#5de6ff" />
-          <rect x="1" y="7" width="5" height="2" fill="#00cbe6" />
-          <rect x="6" y="4" width="4" height="6" fill="#e8def9" />
-          <rect x="8" y="8" width="6" height="3" fill="#5de6ff" />
-          <rect x="5" y="11" width="10" height="2" fill="#ffe285" />
-        </svg>
-      );
-    case "asesino":
-      return (
-        <svg viewBox="0 0 16 16" fill="none" shapeRendering="crispEdges" className={className} aria-hidden="true">
-          <rect x="3" y="2" width="2" height="7" fill="#e9dfff" />
-          <rect x="2" y="9" width="4" height="2" fill="#cfbeff" />
-          <rect x="3" y="11" width="2" height="3" fill="#98907b" />
-          <rect x="11" y="2" width="2" height="7" fill="#e9dfff" />
-          <rect x="10" y="9" width="4" height="2" fill="#cfbeff" />
-          <rect x="11" y="11" width="2" height="3" fill="#98907b" />
-        </svg>
-      );
-    case "monje":
-      return (
-        <svg viewBox="0 0 16 16" fill="none" shapeRendering="crispEdges" className={className} aria-hidden="true">
-          <rect x="7" y="2" width="2" height="4" fill="#ffe285" />
-          <rect x="4" y="5" width="3" height="4" fill="#e8c547" />
-          <rect x="9" y="5" width="3" height="4" fill="#e8c547" />
-          <rect x="2" y="8" width="4" height="3" fill="#5de6ff" />
-          <rect x="10" y="8" width="4" height="3" fill="#5de6ff" />
-          <rect x="5" y="10" width="6" height="3" fill="#ffe285" />
-        </svg>
-      );
-    case "paladin":
-      return (
-        <svg viewBox="0 0 16 16" fill="none" shapeRendering="crispEdges" className={className} aria-hidden="true">
-          <rect x="3" y="2" width="10" height="2" fill="#ffe285" />
-          <rect x="3" y="4" width="10" height="6" fill="#2d273b" />
-          <rect x="7" y="4" width="2" height="8" fill="#ffe285" />
-          <rect x="5" y="6" width="6" height="2" fill="#5de6ff" />
-          <rect x="4" y="10" width="8" height="2" fill="#e8c547" />
-          <rect x="6" y="12" width="4" height="2" fill="#e8c547" />
-        </svg>
-      );
-  }
+interface ActiveRestTimerState {
+  label: string;
+  totalSeconds: number;
+  startedAtMs: number;
+  endsAtMs: number;
+  remainingSeconds: number;
 }
 
 interface ActiveSessionState {
+  phase: "staging" | "active";
   routine: TrainingRoutine;
   exercises: TrainingExercise[];
   checkedExerciseIds: string[];
   setsByExerciseKey: Record<string, SetLog[]>;
   sessionBodyWeight: number;
+  startedAtMs: number | null;
   elapsedSeconds: number;
-  running: boolean;
-  restRemaining: number;
-  restTotal: number;
+  workTimer: ActiveWorkTimerState | null;
+  restTimer: ActiveRestTimerState | null;
+  restFinishedAlert: string | null;
+  setFinishedAlert: string | null;
+}
+
+function findRoutineAcrossCatalog(
+  routineId: string,
+  customRoutines: TrainingRoutine[]
+): TrainingRoutine | null {
+  const fromCustom = customRoutines.find((r) => r.id === routineId);
+  if (fromCustom) return fromCustom;
+
+  for (const id of BUILD_IDS) {
+    const match = CHARACTER_BUILDS[id].defaultRoutines.find(
+      (r) => r.id === routineId
+    );
+    if (match) return match;
+  }
+
+  for (const sub of Object.values(SUBCLASSES)) {
+    const match = sub.routines.find((r) => r.id === routineId);
+    if (match) return match;
+  }
+
+  return null;
+}
+
+function buildInitialSessionState(params: {
+  routine: TrainingRoutine;
+  phase: "staging" | "active";
+  bodyWeightKg: number;
+  getLastExerciseSession: (
+    exerciseId: string
+  ) => { date: string; sets: SetLog[] } | null;
+}): ActiveSessionState {
+  const stagedExercises = params.routine.exercises.map((ex) => ({ ...ex }));
+  const initialSetsMap: Record<string, SetLog[]> = {};
+
+  for (const ex of stagedExercises) {
+    const def = findExerciseDefinition(ex.exercise_id, ex.name);
+    const last = params.getLastExerciseSession(def.id);
+    const parsed = parsePrescriptionDefaults(ex.prescription, def.metric_type);
+    const plannedCount =
+      last && last.sets.length > 0 ? last.sets.length : parsed.setCount;
+    initialSetsMap[ex.id] = Array.from({ length: plannedCount }, () => ({}));
+  }
+
+  return {
+    phase: params.phase,
+    routine: params.routine,
+    exercises: stagedExercises,
+    checkedExerciseIds: [],
+    setsByExerciseKey: initialSetsMap,
+    sessionBodyWeight: params.bodyWeightKg,
+    startedAtMs: params.phase === "active" ? Date.now() : null,
+    elapsedSeconds: 0,
+    workTimer: null,
+    restTimer: null,
+    restFinishedAlert: null,
+    setFinishedAlert: null,
+  };
 }
 
 function EntrenamientoView({
@@ -207,18 +227,34 @@ function EntrenamientoView({
   onCompleteWorkout,
   onDeclareTrialCompleted,
   onSendRoutineToMissions,
+  pendingLaunch,
+  onConsumePendingLaunch,
+  onArenaActiveChange,
 }: EntrenamientoViewProps) {
   const [subView, setSubView] = useState<TrainingSubView>("builds");
   const [equipmentFilter, setEquipmentFilter] = useState<EquipmentFilter>(() =>
     loadInitialEquipmentFilter()
   );
   const [selectedBuildOverride, setSelectedBuildOverride] =
-    useState<BuildId | null>(null);
+    useState<BuildId | null>(() => pendingLaunch?.buildId ?? null);
   const viewedBuild = selectedBuildOverride ?? activeBuild;
   const [weightDraft, setWeightDraft] = useState(String(bodyWeightKg));
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [activeSession, setActiveSession] = useState<ActiveSessionState | null>(
-    null
+    () => {
+      if (!pendingLaunch?.routineId) return null;
+      const found = findRoutineAcrossCatalog(
+        pendingLaunch.routineId,
+        customRoutines
+      );
+      if (!found) return null;
+      return buildInitialSessionState({
+        routine: found,
+        phase: pendingLaunch.autoStart ? "active" : "staging",
+        bodyWeightKg,
+        getLastExerciseSession,
+      });
+    }
   );
   const [extraExerciseId, setExtraExerciseId] = useState(EXERCISE_CATALOG[0].id);
   const [historyTarget, setHistoryTarget] = useState<{
@@ -229,25 +265,236 @@ function EntrenamientoView({
     useState<WorkoutCompletionResult | null>(null);
   const [showSummaryDetails, setShowSummaryDetails] = useState(false);
   const [confirmCancelSession, setConfirmCancelSession] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [wakeLockActive, setWakeLockActive] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const isSessionRunning = activeSession?.running ?? false;
+  const activeSessionRef = useRef<ActiveSessionState | null>(null);
+  const soundEnabledRef = useRef(soundEnabled);
+  const lastCueKeyRef = useRef<string | null>(null);
+  const wakeLockRef = useRef<WakeLockSentinel | null>(null);
+
+  const isArenaActive = activeSession?.phase === "active";
+  const displayedWakeLockActive = isArenaActive && wakeLockActive;
 
   useEffect(() => {
-    if (!isSessionRunning) return;
+    activeSessionRef.current = activeSession;
+  }, [activeSession]);
+
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
+
+  useEffect(() => {
+    onArenaActiveChange?.(isArenaActive);
+    return () => {
+      onArenaActiveChange?.(false);
+    };
+  }, [isArenaActive, onArenaActiveChange]);
+
+  useEffect(() => {
+    if (!pendingLaunch) return;
+    if (pendingLaunch.autoStart) {
+      unlockTrainingAudio();
+    }
+    const timer = window.setTimeout(() => {
+      onConsumePendingLaunch?.();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [pendingLaunch, onConsumePendingLaunch]);
+
+  // Keep mobile screen awake throughout active workouts
+  useEffect(() => {
+    if (!isArenaActive) {
+      if (wakeLockRef.current) {
+        void wakeLockRef.current.release().catch(() => undefined);
+        wakeLockRef.current = null;
+      }
+      return;
+    }
+
+    let cancelled = false;
+
+    async function requestLock() {
+      if (!isWakeLockSupported() || document.visibilityState !== "visible") {
+        return;
+      }
+      try {
+        const sentinel = await navigator.wakeLock.request("screen");
+        if (cancelled) {
+          void sentinel.release().catch(() => undefined);
+          return;
+        }
+        wakeLockRef.current = sentinel;
+        setWakeLockActive(true);
+        sentinel.addEventListener("release", () => {
+          if (!cancelled) {
+            setWakeLockActive(false);
+          }
+        });
+      } catch {
+        if (!cancelled) {
+          setWakeLockActive(false);
+        }
+      }
+    }
+
+    function handleVisibilityChange() {
+      if (document.visibilityState === "visible" && !cancelled) {
+        void requestLock();
+      }
+    }
+
+    void requestLock();
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      if (wakeLockRef.current) {
+        void wakeLockRef.current.release().catch(() => undefined);
+        wakeLockRef.current = null;
+      }
+    };
+  }, [isArenaActive]);
+
+  // Timestamp-driven timer engine: keeps General Stopwatch, Set Countdown, and Rest Countdown exact on mobile
+  useEffect(() => {
+    if (!isArenaActive) return;
+
     const interval = setInterval(() => {
+      const current = activeSessionRef.current;
+      if (!current || current.phase !== "active" || !current.startedAtMs) {
+        return;
+      }
+
+      const now = Date.now();
+      const nextElapsed = Math.max(
+        0,
+        Math.floor((now - current.startedAtMs) / 1000)
+      );
+
+      let nextWorkTimer = current.workTimer;
+      let nextRestTimer = current.restTimer;
+      let nextSetsMap = current.setsByExerciseKey;
+      let nextChecked = current.checkedExerciseIds;
+      let nextRestAlert = current.restFinishedAlert;
+      let nextSetAlert = current.setFinishedAlert;
+      let changed = nextElapsed !== current.elapsedSeconds;
+
+      // 1. Check active Set/Exercise Timer
+      if (nextWorkTimer) {
+        if (nextWorkTimer.mode === "countdown" && nextWorkTimer.endsAtMs) {
+          const rem = Math.max(
+            0,
+            Math.ceil((nextWorkTimer.endsAtMs - now) / 1000)
+          );
+          if (rem > 0 && rem <= 3) {
+            const cueKey = `work-${nextWorkTimer.startedAtMs}-${rem}`;
+            if (lastCueKeyRef.current !== cueKey) {
+              lastCueKeyRef.current = cueKey;
+              playCountdownTick(soundEnabledRef.current);
+            }
+          }
+          if (rem === 0) {
+            playSetDoneAlarm(soundEnabledRef.current);
+            const wt = nextWorkTimer;
+            const currentSets = nextSetsMap[wt.exerciseKey] ?? [];
+            const updatedSets = currentSets.map((s, idx) =>
+              idx === wt.setIndex
+                ? {
+                    ...s,
+                    time_s: s.time_s ?? wt.totalSeconds,
+                    completed: true,
+                  }
+                : s
+            );
+            nextSetsMap = {
+              ...nextSetsMap,
+              [wt.exerciseKey]: updatedSets,
+            };
+            if (
+              updatedSets.length > 0 &&
+              updatedSets.every((s) => Boolean(s.completed)) &&
+              !nextChecked.includes(wt.exerciseKey)
+            ) {
+              nextChecked = [...nextChecked, wt.exerciseKey];
+            }
+            nextWorkTimer = null;
+            nextRestAlert = null;
+            nextSetAlert = `¡Serie ${wt.setIndex + 1} de ${wt.exerciseName} lista! Descanso recomendado: ${wt.restSeconds}s.`;
+            nextRestTimer = {
+              label: wt.exerciseName,
+              totalSeconds: wt.restSeconds,
+              startedAtMs: now,
+              endsAtMs: now + wt.restSeconds * 1000,
+              remainingSeconds: wt.restSeconds,
+            };
+            changed = true;
+          } else if (rem !== nextWorkTimer.remainingSeconds) {
+            nextWorkTimer = {
+              ...nextWorkTimer,
+              remainingSeconds: rem,
+              elapsedSeconds: nextWorkTimer.totalSeconds - rem,
+            };
+            changed = true;
+          }
+        } else {
+          const el = Math.max(
+            0,
+            Math.floor((now - nextWorkTimer.startedAtMs) / 1000)
+          );
+          if (el !== nextWorkTimer.elapsedSeconds) {
+            nextWorkTimer = { ...nextWorkTimer, elapsedSeconds: el };
+            changed = true;
+          }
+        }
+      }
+
+      // 2. Check active Rest Timer
+      if (nextRestTimer) {
+        const rem = Math.max(
+          0,
+          Math.ceil((nextRestTimer.endsAtMs - now) / 1000)
+        );
+        if (rem > 0 && rem <= 3) {
+          const cueKey = `rest-${nextRestTimer.startedAtMs}-${rem}`;
+          if (lastCueKeyRef.current !== cueKey) {
+            lastCueKeyRef.current = cueKey;
+            playCountdownTick(soundEnabledRef.current);
+          }
+        }
+        if (rem === 0) {
+          playRestDoneAlarm(soundEnabledRef.current);
+          nextRestAlert = `¡DESCANSO TERMINADO! (${nextRestTimer.label}) — Volvé a tu siguiente serie.`;
+          nextRestTimer = null;
+          changed = true;
+        } else if (rem !== nextRestTimer.remainingSeconds) {
+          nextRestTimer = { ...nextRestTimer, remainingSeconds: rem };
+          changed = true;
+        }
+      }
+
+      if (!changed) return;
+
       setActiveSession((prev) => {
-        if (!prev || !prev.running) return prev;
+        if (!prev || prev.phase !== "active") return prev;
         return {
           ...prev,
-          elapsedSeconds: prev.elapsedSeconds + 1,
-          restRemaining: prev.restRemaining > 0 ? prev.restRemaining - 1 : 0,
+          elapsedSeconds: nextElapsed,
+          workTimer: nextWorkTimer,
+          restTimer: nextRestTimer,
+          setsByExerciseKey: nextSetsMap,
+          checkedExerciseIds: nextChecked,
+          restFinishedAlert: nextRestAlert,
+          setFinishedAlert: nextSetAlert,
         };
       });
-    }, 1000);
+    }, 250);
+
     return () => clearInterval(interval);
-  }, [isSessionRunning]);
+  }, [isArenaActive]);
 
   const buildSpec = CHARACTER_BUILDS[viewedBuild];
   const equippedSubclassId = equippedSubclasses[viewedBuild];
@@ -308,43 +555,138 @@ function EntrenamientoView({
     return mode === equipmentFilter;
   });
 
-  function startWorkout(routine: TrainingRoutine) {
+  function prepareWorkout(routine: TrainingRoutine) {
     setFeedback(null);
     setSessionSummary(null);
     setShowSummaryDetails(false);
     setConfirmCancelSession(false);
+
+    const stagedExercises = routine.exercises.map((ex) => ({ ...ex }));
     const initialSetsMap: Record<string, SetLog[]> = {};
-    for (const ex of routine.exercises) {
+
+    for (const ex of stagedExercises) {
       const def = findExerciseDefinition(ex.exercise_id, ex.name);
       const last = getLastExerciseSession(def.id);
-      initialSetsMap[ex.id] =
-        last && last.sets.length > 0
-          ? last.sets.map(() => ({}))
-          : [{}];
+      const parsed = parsePrescriptionDefaults(ex.prescription, def.metric_type);
+      const plannedCount =
+        last && last.sets.length > 0 ? last.sets.length : parsed.setCount;
+      initialSetsMap[ex.id] = Array.from({ length: plannedCount }, () => ({}));
     }
+
     setActiveSession({
+      phase: "staging",
       routine,
-      exercises: [...routine.exercises],
+      exercises: stagedExercises,
       checkedExerciseIds: [],
       setsByExerciseKey: initialSetsMap,
       sessionBodyWeight: bodyWeightKg,
+      startedAtMs: null,
       elapsedSeconds: 0,
-      running: true,
-      restRemaining: 0,
-      restTotal: 0,
+      workTimer: null,
+      restTimer: null,
+      restFinishedAlert: null,
+      setFinishedAlert: null,
     });
     setSubView("builds");
+  }
+
+  function beginActiveWorkout() {
+    unlockTrainingAudio();
+    const now = Date.now();
+    setConfirmCancelSession(false);
+    setActiveSession((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        phase: "active",
+        startedAtMs: now,
+        elapsedSeconds: 0,
+        workTimer: null,
+        restTimer: null,
+        restFinishedAlert: null,
+        setFinishedAlert: null,
+      };
+    });
+  }
+
+  function updateStagingExercise(
+    exerciseKey: string,
+    patch: Partial<TrainingExercise>
+  ) {
+    setActiveSession((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        exercises: prev.exercises.map((ex) =>
+          ex.id === exerciseKey ? { ...ex, ...patch } : ex
+        ),
+      };
+    });
+  }
+
+  function updateStagingSetCount(exerciseKey: string, delta: number) {
+    setActiveSession((prev) => {
+      if (!prev) return prev;
+      const current = prev.setsByExerciseKey[exerciseKey] ?? [{}];
+      const nextCount = Math.max(1, Math.min(12, current.length + delta));
+      const nextSets =
+        nextCount > current.length
+          ? [
+              ...current,
+              ...Array.from(
+                { length: nextCount - current.length },
+                () => ({})
+              ),
+            ]
+          : current.slice(0, nextCount);
+      return {
+        ...prev,
+        setsByExerciseKey: {
+          ...prev.setsByExerciseKey,
+          [exerciseKey]: nextSets,
+        },
+      };
+    });
+  }
+
+  function moveStagingExercise(index: number, direction: -1 | 1) {
+    setActiveSession((prev) => {
+      if (!prev) return prev;
+      const target = index + direction;
+      if (target < 0 || target >= prev.exercises.length) return prev;
+      const copy = [...prev.exercises];
+      const [moved] = copy.splice(index, 1);
+      copy.splice(target, 0, moved);
+      return { ...prev, exercises: copy };
+    });
+  }
+
+  function removeStagingExercise(exerciseKey: string) {
+    setActiveSession((prev) => {
+      if (!prev || prev.exercises.length <= 1) return prev;
+      const nextExercises = prev.exercises.filter((ex) => ex.id !== exerciseKey);
+      const nextSets = { ...prev.setsByExerciseKey };
+      delete nextSets[exerciseKey];
+      return {
+        ...prev,
+        exercises: nextExercises,
+        setsByExerciseKey: nextSets,
+      };
+    });
   }
 
   function addExtraExerciseToSession() {
     if (!activeSession) return;
     const def = findExerciseDefinition(extraExerciseId);
     const itemId = `extra-${def.id}-${crypto.randomUUID().slice(0, 6)}`;
+    const defaultPrescription =
+      def.metric_type === "time" ? "3 series × 45 seg" : "3 series × 10 reps";
+    const parsed = parsePrescriptionDefaults(defaultPrescription, def.metric_type);
     const extraEx: TrainingExercise = {
       id: itemId,
       exercise_id: def.id,
       name: def.name,
-      prescription: "Registro libre / prueba",
+      prescription: defaultPrescription,
       restSeconds: 90,
     };
     setActiveSession((prev) =>
@@ -354,7 +696,7 @@ function EntrenamientoView({
             exercises: [...prev.exercises, extraEx],
             setsByExerciseKey: {
               ...prev.setsByExerciseKey,
-              [itemId]: [{}],
+              [itemId]: Array.from({ length: parsed.setCount }, () => ({})),
             },
           }
         : prev
@@ -362,17 +704,29 @@ function EntrenamientoView({
   }
 
   function toggleExerciseDone(exerciseId: string, suggestedRest: number) {
+    unlockTrainingAudio();
+    const now = Date.now();
     setActiveSession((prev) => {
       if (!prev) return prev;
       const exists = prev.checkedExerciseIds.includes(exerciseId);
       const nextChecked = exists
         ? prev.checkedExerciseIds.filter((id) => id !== exerciseId)
         : [...prev.checkedExerciseIds, exerciseId];
+      const targetEx = prev.exercises.find((e) => e.id === exerciseId);
       return {
         ...prev,
         checkedExerciseIds: nextChecked,
-        restRemaining: !exists ? suggestedRest : prev.restRemaining,
-        restTotal: !exists ? suggestedRest : prev.restTotal,
+        restFinishedAlert: !exists ? null : prev.restFinishedAlert,
+        setFinishedAlert: !exists ? null : prev.setFinishedAlert,
+        restTimer: !exists
+          ? {
+              label: targetEx?.name ?? "Ejercicio",
+              totalSeconds: suggestedRest,
+              startedAtMs: now,
+              endsAtMs: now + suggestedRest * 1000,
+              remainingSeconds: suggestedRest,
+            }
+          : prev.restTimer,
       };
     });
   }
@@ -391,25 +745,207 @@ function EntrenamientoView({
     );
   }
 
-  function startRestTimer(seconds: number) {
+  function handleCompleteSet(
+    exerciseKey: string,
+    setIndex: number,
+    committedSet: SetLog
+  ) {
+    unlockTrainingAudio();
+    const now = Date.now();
+    setActiveSession((prev) => {
+      if (!prev) return prev;
+      const ex = prev.exercises.find((item) => item.id === exerciseKey);
+      const restSec = ex?.restSeconds ?? 60;
+      const currentSets = prev.setsByExerciseKey[exerciseKey] ?? [{}];
+      const nextSets = currentSets.map((s, i) =>
+        i === setIndex ? { ...committedSet, completed: true } : s
+      );
+      const allSetsComplete =
+        nextSets.length > 0 && nextSets.every((s) => Boolean(s.completed));
+      const nextChecked =
+        allSetsComplete && !prev.checkedExerciseIds.includes(exerciseKey)
+          ? [...prev.checkedExerciseIds, exerciseKey]
+          : prev.checkedExerciseIds;
+
+      return {
+        ...prev,
+        setsByExerciseKey: {
+          ...prev.setsByExerciseKey,
+          [exerciseKey]: nextSets,
+        },
+        checkedExerciseIds: nextChecked,
+        workTimer:
+          prev.workTimer?.exerciseKey === exerciseKey &&
+          prev.workTimer.setIndex === setIndex
+            ? null
+            : prev.workTimer,
+        restFinishedAlert: null,
+        setFinishedAlert: allSetsComplete
+          ? `¡${ex?.name ?? "Ejercicio"} completado! Descanso recomendado: ${restSec}s.`
+          : `Serie ${setIndex + 1} lista · Descanso automático de ${restSec}s.`,
+        restTimer: {
+          label: ex?.name ?? "Descanso",
+          totalSeconds: restSec,
+          startedAtMs: now,
+          endsAtMs: now + restSec * 1000,
+          remainingSeconds: restSec,
+        },
+      };
+    });
+  }
+
+  function handleStartSetTimer(
+    exerciseKey: string,
+    setIndex: number,
+    targetSeconds: number | null
+  ) {
+    unlockTrainingAudio();
+    const now = Date.now();
+    setActiveSession((prev) => {
+      if (!prev) return prev;
+      const ex = prev.exercises.find((item) => item.id === exerciseKey);
+      if (!ex) return prev;
+      const isCountdown = targetSeconds !== null && targetSeconds > 0;
+      const dur = isCountdown ? targetSeconds : 0;
+      return {
+        ...prev,
+        restTimer: null,
+        restFinishedAlert: null,
+        setFinishedAlert: null,
+        workTimer: {
+          exerciseKey,
+          exerciseName: ex.name,
+          setIndex,
+          restSeconds: ex.restSeconds,
+          mode: isCountdown ? "countdown" : "stopwatch",
+          totalSeconds: dur,
+          startedAtMs: now,
+          endsAtMs: isCountdown ? now + dur * 1000 : null,
+          remainingSeconds: dur,
+          elapsedSeconds: 0,
+        },
+      };
+    });
+  }
+
+  function handleStopSetTimer(completeAndRest: boolean) {
+    unlockTrainingAudio();
+    const now = Date.now();
+    setActiveSession((prev) => {
+      if (!prev || !prev.workTimer) return prev;
+      const wt = prev.workTimer;
+      if (!completeAndRest) {
+        return { ...prev, workTimer: null };
+      }
+      const currentSets = prev.setsByExerciseKey[wt.exerciseKey] ?? [{}];
+      const elapsedSec = Math.max(
+        1,
+        Math.round((now - wt.startedAtMs) / 1000)
+      );
+      const nextSets = currentSets.map((s, i) => {
+        if (i !== wt.setIndex) return s;
+        return {
+          ...s,
+          time_s:
+            wt.mode === "countdown"
+              ? s.time_s ?? wt.totalSeconds
+              : s.time_s ?? elapsedSec,
+          completed: true,
+        };
+      });
+      const allSetsComplete =
+        nextSets.length > 0 && nextSets.every((s) => Boolean(s.completed));
+      const nextChecked =
+        allSetsComplete && !prev.checkedExerciseIds.includes(wt.exerciseKey)
+          ? [...prev.checkedExerciseIds, wt.exerciseKey]
+          : prev.checkedExerciseIds;
+
+      return {
+        ...prev,
+        setsByExerciseKey: {
+          ...prev.setsByExerciseKey,
+          [wt.exerciseKey]: nextSets,
+        },
+        checkedExerciseIds: nextChecked,
+        workTimer: null,
+        restFinishedAlert: null,
+        setFinishedAlert: `Serie ${wt.setIndex + 1} completada · Descanso automático de ${wt.restSeconds}s.`,
+        restTimer: {
+          label: wt.exerciseName,
+          totalSeconds: wt.restSeconds,
+          startedAtMs: now,
+          endsAtMs: now + wt.restSeconds * 1000,
+          remainingSeconds: wt.restSeconds,
+        },
+      };
+    });
+  }
+
+  function startRestTimer(seconds: number, label = "Descanso") {
+    unlockTrainingAudio();
+    const now = Date.now();
     setActiveSession((prev) =>
       prev
-        ? { ...prev, restRemaining: seconds, restTotal: seconds, running: true }
+        ? {
+            ...prev,
+            restFinishedAlert: null,
+            setFinishedAlert: null,
+            restTimer: {
+              label,
+              totalSeconds: seconds,
+              startedAtMs: now,
+              endsAtMs: now + seconds * 1000,
+              remainingSeconds: seconds,
+            },
+          }
         : prev
     );
   }
 
   function extendRestTimer(seconds: number) {
+    unlockTrainingAudio();
+    const now = Date.now();
     setActiveSession((prev) => {
       if (!prev) return prev;
-      const nextRemaining = prev.restRemaining + seconds;
+      if (!prev.restTimer) {
+        return {
+          ...prev,
+          restFinishedAlert: null,
+          restTimer: {
+            label: "Descanso extendido",
+            totalSeconds: seconds,
+            startedAtMs: now,
+            endsAtMs: now + seconds * 1000,
+            remainingSeconds: seconds,
+          },
+        };
+      }
+      const nextEndsAt = prev.restTimer.endsAtMs + seconds * 1000;
+      const nextRem = Math.max(0, Math.ceil((nextEndsAt - now) / 1000));
       return {
         ...prev,
-        restRemaining: nextRemaining,
-        restTotal: Math.max(prev.restTotal, nextRemaining),
-        running: true,
+        restFinishedAlert: null,
+        restTimer: {
+          ...prev.restTimer,
+          totalSeconds: Math.max(prev.restTimer.totalSeconds, nextRem),
+          endsAtMs: nextEndsAt,
+          remainingSeconds: nextRem,
+        },
       };
     });
+  }
+
+  function skipRestTimer() {
+    setActiveSession((prev) =>
+      prev
+        ? {
+            ...prev,
+            restTimer: null,
+            restFinishedAlert: null,
+            setFinishedAlert: null,
+          }
+        : prev
+    );
   }
 
   function computeLiveSessionPreview(): {
@@ -1087,233 +1623,84 @@ function EntrenamientoView({
               />
             )}
 
-            {/* 3. Live Workout Arena OR Routine Deck */}
+            {/* 3. Staging Preparation OR Live Workout Arena OR Routine Deck */}
             {activeSession ? (
-              <div className="bg-surface-container-low border border-secondary/70 shadow-2xl flex flex-col gap-5 overflow-hidden">
-                <div className="h-0.5 w-full bg-secondary" />
-                <div className="px-4 pb-5 lg:px-6 lg:pb-6 flex flex-col gap-5">
-                  {/* Arena Header */}
-                  <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4 pb-4 border-b border-outline-variant/40">
-                    <div className="space-y-1.5 min-w-0">
-                      <div className="flex flex-wrap items-center gap-2 text-xs font-space text-secondary">
-                        <span>
-                          Sesión en curso ·{" "}
-                          {CHARACTER_BUILDS[activeSession.routine.build_id].name}
-                          {activeSession.routine.equipment_mode === "cero_equipo"
-                            ? " · Solo suelo y pared"
-                            : ""}
-                        </span>
-                        <span className="text-outline">·</span>
-                        <span className="text-primary font-bold">
-                          {MARKS_BONUS_RATES[livePreview.tier].label}
-                        </span>
-                      </div>
-                      <h3 className="font-space font-bold text-xl text-primary leading-snug">
-                        {activeSession.routine.title}
-                      </h3>
-                      {(activeSession.routine.progressionRule ||
-                        activeSession.routine.source) && (
-                        <div className="bg-surface-container-lowest/90 border border-outline-variant/40 px-3 py-2 text-[11px] font-space space-y-0.5">
-                          {activeSession.routine.progressionRule && (
-                            <p className="text-on-surface-variant">
-                              <span className="text-secondary font-bold">
-                                Sobrecarga activa:{" "}
-                              </span>
-                              {activeSession.routine.progressionRule}
-                            </p>
-                          )}
-                          {activeSession.routine.source && (
-                            <p className="text-outline">
-                              Fuente: {activeSession.routine.source}
-                            </p>
-                          )}
+              activeSession.phase === "staging" ? (
+                <div className="bg-surface-container-low border-2 border-primary/70 shadow-2xl flex flex-col gap-5 overflow-hidden">
+                  <div className="h-1 w-full bg-primary" />
+                  <div className="px-4 pb-5 lg:px-6 lg:pb-6 flex flex-col gap-5">
+                    {/* Staging Header + Giant Unmistakable EMPEZAR Button */}
+                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-outline-variant/40">
+                      <div className="space-y-1">
+                        <div className="text-xs font-space text-secondary">
+                          Paso 1 · Preparar entrenamiento (cronómetro general detenido)
                         </div>
-                      )}
-                    </div>
-
-                    {/* 10-Block Segmented Exercise Progress */}
-                    <div className="shrink-0 flex flex-col lg:items-end gap-2">
-                      <div className="text-xs font-space text-on-surface-variant tabular-nums">
-                        Ejercicios completados:{" "}
-                        <span className="text-primary font-bold">
-                          {activeSession.checkedExerciseIds.length}/
-                          {activeSession.exercises.length}
-                        </span>
+                        <h3 className="font-space font-bold text-xl text-primary">
+                          {activeSession.routine.title}
+                        </h3>
+                        <p className="text-xs text-on-surface-variant">
+                          Editá ejercicios, series o descansos si hoy lo necesitás. Cuando estés listo, presioná &ldquo;Empezar entrenamiento&rdquo;.
+                        </p>
                       </div>
-                      <div
-                        className="grid grid-cols-10 gap-1"
-                        aria-label="Progreso de ejercicios"
-                      >
-                        {Array.from({ length: 10 }).map((_, idx) => {
-                          const total = Math.max(1, activeSession.exercises.length);
-                          const filledCount = Math.round(
-                            (activeSession.checkedExerciseIds.length / total) * 10
-                          );
-                          const filled = idx < filledCount;
-                          return (
-                            <div
-                              key={idx}
-                              className={`w-3 h-2.5 border ${
-                                filled
-                                  ? "bg-primary border-primary"
-                                  : "bg-surface-container-highest border-outline-variant/40"
-                              }`}
-                            />
-                          );
-                        })}
+
+                      <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => setActiveSession(null)}
+                          className="px-3.5 py-2.5 bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface font-space text-xs cursor-pointer"
+                        >
+                          ← Cambiar rutina
+                        </button>
+                        <button
+                          type="button"
+                          onClick={beginActiveWorkout}
+                          className="px-6 py-3.5 bg-primary text-on-primary font-space font-bold text-sm hover:brightness-110 shadow-[0_0_24px_rgba(255,226,133,0.28)] whitespace-nowrap cursor-pointer"
+                        >
+                          ▶ EMPEZAR ENTRENAMIENTO
+                        </button>
                       </div>
                     </div>
-                  </div>
 
-                  {/* 3-Box Timer & Bodyweight HUD */}
-                  <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-                    {/* Box 1: Session Stopwatch */}
-                    <div className="md:col-span-4 bg-surface-container-lowest border border-outline-variant/50 p-3.5 flex flex-col justify-between gap-2.5">
+                    {/* Sound / Alarm Check + Today's Bodyweight */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-surface-container border border-outline-variant/40 p-3.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-space text-outline">
-                          Tiempo total
+                        <span className="text-xs font-space text-on-surface-variant">
+                          Alarma de series y descanso:
                         </span>
                         <button
                           type="button"
-                          onClick={() =>
-                            setActiveSession((prev) =>
-                              prev ? { ...prev, running: !prev.running } : prev
-                            )
-                          }
-                          className="px-2.5 py-1 bg-surface-container border border-outline-variant text-on-surface hover:border-secondary font-space font-bold text-[11px] cursor-pointer"
-                        >
-                          {activeSession.running ? "Pausar" : "Reanudar"}
-                        </button>
-                      </div>
-                      <div className="font-space font-bold text-3xl text-primary tabular-nums">
-                        {formatDurationSeconds(activeSession.elapsedSeconds)}
-                      </div>
-                      <div className="h-1 bg-surface-container overflow-hidden">
-                        <div
-                          className="h-full bg-primary transition-all"
-                          style={{
-                            width: `${Math.min(
-                              100,
-                              Math.round(
-                                (activeSession.elapsedSeconds /
-                                  Math.max(
-                                    60,
-                                    activeSession.routine.estimatedMinutes * 60
-                                  )) *
-                                  100
-                              )
-                            )}%`,
+                          onClick={() => {
+                            unlockTrainingAudio();
+                            setSoundEnabled((v) => !v);
                           }}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Box 2: Rest Countdown + 10-Segment Bar */}
-                    <div className="md:col-span-5 bg-surface-container-lowest border border-outline-variant/50 p-3.5 flex flex-col justify-between gap-2.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-space text-outline">
-                          Descanso activo
-                        </span>
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => extendRestTimer(15)}
-                            className="px-2 py-1 bg-surface-container border border-outline-variant/60 hover:border-secondary text-[11px] font-space font-bold text-secondary cursor-pointer"
-                          >
-                            +15s
-                          </button>
-                          <button
-                            type="button"
-                            disabled={activeSession.restRemaining <= 0}
-                            onClick={() =>
-                              setActiveSession((prev) =>
-                                prev
-                                  ? { ...prev, restRemaining: 0, restTotal: 0 }
-                                  : prev
-                              )
-                            }
-                            className="px-2 py-1 bg-surface-container border border-outline-variant/40 text-[11px] font-space text-outline hover:text-error disabled:opacity-40 cursor-pointer"
-                          >
-                            Reiniciar
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="flex items-baseline gap-2 tabular-nums">
-                        <span
-                          className={`font-space font-bold text-3xl ${
-                            activeSession.restRemaining > 0
-                              ? "text-secondary"
-                              : "text-on-surface-variant"
+                          className={`px-3 py-1.5 border font-space font-bold text-xs cursor-pointer ${
+                            soundEnabled
+                              ? "bg-secondary text-on-secondary border-secondary"
+                              : "bg-surface-container-lowest border-outline-variant text-outline"
                           }`}
                         >
-                          {formatDurationSeconds(activeSession.restRemaining)}
+                          {soundEnabled ? "Sonido ON" : "Silenciado"}
+                        </button>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-space text-on-surface-variant">
+                          Audio del dispositivo:
                         </span>
-                        {activeSession.restTotal > 0 && (
-                          <span className="text-xs font-space text-outline">
-                            / {formatDurationSeconds(activeSession.restTotal)}
-                          </span>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            unlockTrainingAudio();
+                            playRestDoneAlarm(true);
+                          }}
+                          className="px-3 py-1.5 bg-surface-container-lowest border border-secondary/60 text-secondary hover:bg-secondary hover:text-on-secondary font-space font-bold text-xs cursor-pointer"
+                        >
+                          Probar alarma
+                        </button>
                       </div>
 
-                      <div
-                        className="grid grid-cols-10 gap-1"
-                        aria-label="Progreso de descanso"
-                      >
-                        {Array.from({ length: 10 }).map((_, idx) => {
-                          const ratio =
-                            activeSession.restTotal > 0
-                              ? activeSession.restRemaining /
-                                activeSession.restTotal
-                              : 0;
-                          const activeBlocks = Math.ceil(ratio * 10);
-                          const isActive =
-                            activeSession.restRemaining > 0 && idx < activeBlocks;
-                          return (
-                            <div
-                              key={idx}
-                              className={`h-1.5 border ${
-                                isActive
-                                  ? "bg-secondary border-secondary"
-                                  : "bg-surface-container border-outline-variant/30"
-                              }`}
-                            />
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {/* Box 3: Quick Rest Presets + Bodyweight */}
-                    <div className="md:col-span-3 bg-surface-container-lowest border border-outline-variant/50 p-3.5 flex flex-col justify-between gap-2.5">
-                      <div>
-                        <div className="text-[11px] font-space text-outline mb-1.5">
-                          Descanso rápido
-                        </div>
-                        <div className="grid grid-cols-5 gap-1">
-                          {[30, 60, 90, 120, 180].map((sec) => {
-                            const selected =
-                              activeSession.restRemaining > 0 &&
-                              activeSession.restTotal === sec;
-                            return (
-                              <button
-                                key={sec}
-                                type="button"
-                                onClick={() => startRestTimer(sec)}
-                                className={`py-1 text-[11px] font-space font-bold border tabular-nums transition-colors cursor-pointer ${
-                                  selected
-                                    ? "bg-secondary text-on-secondary border-secondary"
-                                    : "bg-surface-container border-outline-variant/60 text-on-surface hover:border-secondary"
-                                }`}
-                              >
-                                {sec}s
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      <label className="flex items-center justify-between gap-2 text-[11px] font-space text-on-surface-variant pt-1 border-t border-outline-variant/30">
-                        <span>Peso del día:</span>
+                      <label className="flex items-center justify-between gap-2 text-xs font-space text-on-surface-variant">
+                        <span>Peso corporal hoy:</span>
                         <span className="flex items-center gap-1">
                           <input
                             type="number"
@@ -1329,131 +1716,579 @@ function EntrenamientoView({
                                 );
                               }
                             }}
-                            className="w-14 bg-surface-container-high border border-outline-variant px-1.5 py-0.5 text-xs tabular-nums text-primary font-bold focus:border-secondary focus:outline-none"
+                            className="w-16 bg-surface-container-high border border-outline-variant px-2 py-1 text-xs tabular-nums text-primary font-bold focus:border-secondary focus:outline-none"
                           />
                           <span className="text-outline">kg</span>
                         </span>
                       </label>
                     </div>
-                  </div>
 
-                  {/* Exercise Set-Logging Cards */}
-                  <ul className="space-y-3">
-                    {activeSession.exercises.map((ex, index) => {
-                      const def = findExerciseDefinition(ex.exercise_id, ex.name);
-                      return (
-                        <ExerciseSessionCard
-                          key={ex.id}
-                          index={index}
-                          exerciseId={ex.exercise_id}
-                          exerciseName={ex.name}
-                          prescription={ex.prescription}
-                          restSeconds={ex.restSeconds}
-                          note={ex.note}
-                          done={activeSession.checkedExerciseIds.includes(ex.id)}
-                          sets={activeSession.setsByExerciseKey[ex.id] ?? [{}]}
-                          lastSession={getLastExerciseSession(def.id)}
-                          personalRecord={personalRecords[def.id]}
-                          bodyWeightKg={activeSession.sessionBodyWeight}
-                          onToggleDone={() =>
-                            toggleExerciseDone(ex.id, ex.restSeconds)
-                          }
-                          onChangeSets={(nextSets) =>
-                            updateExerciseSets(ex.id, nextSets)
-                          }
-                          onStartRest={startRestTimer}
-                          onOpenHistory={(id, name) =>
-                            setHistoryTarget({ id, name })
-                          }
-                        />
-                      );
-                    })}
-                  </ul>
+                    {/* Editable Exercise Staging List */}
+                    <ul className="space-y-2.5">
+                      {activeSession.exercises.map((ex, idx) => {
+                        const setCount = (
+                          activeSession.setsByExerciseKey[ex.id] ?? [{}]
+                        ).length;
+                        return (
+                          <li
+                            key={ex.id}
+                            className="bg-surface-container border border-outline-variant/50 p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+                          >
+                            <div className="flex-1 min-w-0 space-y-2">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="font-space font-bold text-sm text-primary truncate">
+                                  {String(idx + 1).padStart(2, "0")}. {ex.name}
+                                </span>
+                                <div className="flex items-center gap-1 shrink-0">
+                                  <button
+                                    type="button"
+                                    disabled={idx === 0}
+                                    onClick={() => moveStagingExercise(idx, -1)}
+                                    className="px-2 py-1 bg-surface-container-lowest border border-outline-variant/50 text-xs text-on-surface-variant disabled:opacity-30 cursor-pointer"
+                                    title="Subir orden"
+                                  >
+                                    ↑
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={idx === activeSession.exercises.length - 1}
+                                    onClick={() => moveStagingExercise(idx, 1)}
+                                    className="px-2 py-1 bg-surface-container-lowest border border-outline-variant/50 text-xs text-on-surface-variant disabled:opacity-30 cursor-pointer"
+                                    title="Bajar orden"
+                                  >
+                                    ↓
+                                  </button>
+                                  {activeSession.exercises.length > 1 && (
+                                    <button
+                                      type="button"
+                                      onClick={() => removeStagingExercise(ex.id)}
+                                      className="px-2 py-1 bg-surface-container-lowest border border-outline-variant/50 text-xs text-outline hover:text-error cursor-pointer"
+                                      title="Quitar de hoy"
+                                    >
+                                      ✕
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
 
-                  {/* Add Extra Exercise / Trial Lift */}
-                  <div className="bg-surface-container border border-dashed border-secondary/45 p-3.5 flex flex-col sm:flex-row sm:items-center gap-2.5">
-                    <span className="text-xs font-space text-on-surface-variant shrink-0">
-                      Añadir ejercicio extra o prueba:
-                    </span>
-                    <select
-                      value={extraExerciseId}
-                      onChange={(e) => setExtraExerciseId(e.target.value)}
-                      className="flex-1 bg-surface-container-high border border-outline-variant px-2.5 py-1.5 text-xs text-on-surface focus:border-secondary focus:outline-none"
-                    >
-                      {EXERCISE_CATALOG.map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {item.name}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      onClick={addExtraExerciseToSession}
-                      className="px-3.5 py-1.5 bg-surface-container-lowest border border-secondary/60 text-secondary hover:bg-secondary hover:text-on-secondary font-space font-bold text-xs whitespace-nowrap cursor-pointer"
-                    >
-                      + Añadir a sesión
-                    </button>
-                  </div>
+                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs font-space">
+                                <label className="flex flex-col gap-1 sm:col-span-1">
+                                  <span className="text-[10px] text-outline">
+                                    Objetivo
+                                  </span>
+                                  <input
+                                    type="text"
+                                    value={ex.prescription}
+                                    onChange={(e) =>
+                                      updateStagingExercise(ex.id, {
+                                        prescription: e.target.value,
+                                      })
+                                    }
+                                    className="bg-surface-container-high border border-outline-variant px-2 py-1.5 text-xs text-on-surface focus:border-secondary focus:outline-none"
+                                  />
+                                </label>
 
-                  {/* Finish Controls with Inline Cancel Confirmation */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-outline-variant/40">
-                    {confirmCancelSession ? (
-                      <div className="flex flex-wrap items-center gap-2 bg-error/10 border border-error/50 px-3 py-1.5">
-                        <span className="text-xs font-space text-error font-bold">
-                          ¿Descartar sesión actual?
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActiveSession(null);
-                            setConfirmCancelSession(false);
-                          }}
-                          className="px-2.5 py-1 bg-error text-on-error font-space font-bold text-xs cursor-pointer"
-                        >
-                          Sí, descartar
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmCancelSession(false)}
-                          className="px-2.5 py-1 bg-surface-container border border-outline-variant text-on-surface font-space text-xs cursor-pointer"
-                        >
-                          Seguir
-                        </button>
-                      </div>
-                    ) : (
+                                <div className="flex flex-col gap-1">
+                                  <span className="text-[10px] text-outline">
+                                    Series planificadas
+                                  </span>
+                                  <div className="flex items-center bg-surface-container-lowest border border-outline-variant">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        updateStagingSetCount(ex.id, -1)
+                                      }
+                                      className="w-8 h-8 bg-surface-container-high hover:bg-secondary hover:text-on-secondary font-bold cursor-pointer"
+                                    >
+                                      -
+                                    </button>
+                                    <span className="flex-1 text-center font-bold tabular-nums text-primary">
+                                      {setCount} series
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        updateStagingSetCount(ex.id, 1)
+                                      }
+                                      className="w-8 h-8 bg-surface-container-high hover:bg-secondary hover:text-on-secondary font-bold cursor-pointer"
+                                    >
+                                      +
+                                    </button>
+                                  </div>
+                                </div>
+
+                                <div className="flex flex-col gap-1">
+                                  <span className="text-[10px] text-outline">
+                                    Descanso recomendado
+                                  </span>
+                                  <div className="flex items-center bg-surface-container-lowest border border-outline-variant">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        updateStagingExercise(ex.id, {
+                                          restSeconds: Math.max(
+                                            15,
+                                            ex.restSeconds - 15
+                                          ),
+                                        })
+                                      }
+                                      className="w-9 h-8 bg-surface-container-high hover:bg-secondary hover:text-on-secondary font-bold text-[11px] cursor-pointer"
+                                    >
+                                      -15s
+                                    </button>
+                                    <span className="flex-1 text-center font-bold tabular-nums text-secondary">
+                                      {ex.restSeconds}s
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        updateStagingExercise(ex.id, {
+                                          restSeconds: Math.min(
+                                            300,
+                                            ex.restSeconds + 15
+                                          ),
+                                        })
+                                      }
+                                      className="w-9 h-8 bg-surface-container-high hover:bg-secondary hover:text-on-secondary font-bold text-[11px] cursor-pointer"
+                                    >
+                                      +15s
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+
+                    {/* Add Extra Exercise in Staging */}
+                    <div className="bg-surface-container border border-dashed border-secondary/45 p-3.5 flex flex-col sm:flex-row sm:items-center gap-2.5">
+                      <span className="text-xs font-space text-on-surface-variant shrink-0">
+                        Añadir ejercicio extra para hoy:
+                      </span>
+                      <select
+                        value={extraExerciseId}
+                        onChange={(e) => setExtraExerciseId(e.target.value)}
+                        className="flex-1 bg-surface-container-high border border-outline-variant px-2.5 py-1.5 text-xs text-on-surface focus:border-secondary focus:outline-none"
+                      >
+                        {EXERCISE_CATALOG.map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.name}
+                          </option>
+                        ))}
+                      </select>
                       <button
                         type="button"
-                        onClick={() => setConfirmCancelSession(true)}
-                        className="px-4 py-2 bg-surface-container border border-outline-variant text-on-surface-variant hover:border-error hover:text-error font-space font-bold text-xs cursor-pointer self-start sm:self-auto"
+                        onClick={addExtraExerciseToSession}
+                        className="px-3.5 py-1.5 bg-surface-container-lowest border border-secondary/60 text-secondary hover:bg-secondary hover:text-on-secondary font-space font-bold text-xs whitespace-nowrap cursor-pointer"
                       >
-                        Cancelar sesión
+                        + Añadir
                       </button>
-                    )}
+                    </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
+                    {/* Bottom Repeat Start Button */}
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2 border-t border-outline-variant/40">
                       <button
                         type="button"
-                        disabled={submitting}
-                        onClick={() => finishWorkout(false)}
-                        className="px-3.5 py-2 bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface font-space text-xs cursor-pointer"
-                        title="Completa la rutina con XP calibrado sin registrar series ni evaluar pruebas"
+                        onClick={() => setActiveSession(null)}
+                        className="px-4 py-2.5 bg-surface-container border border-outline-variant text-on-surface-variant hover:text-error font-space font-bold text-xs cursor-pointer"
                       >
-                        Cerrar sin marcas (+{livePreview.baseXpAfterEconomy} XP)
+                        Cancelar
                       </button>
                       <button
                         type="button"
-                        disabled={submitting}
-                        onClick={() => finishWorkout(true)}
-                        className="px-5 py-2.5 bg-primary text-on-primary font-space font-bold text-xs hover:brightness-110 disabled:opacity-50 tabular-nums shadow-[0_0_16px_rgba(255,226,133,0.18)] cursor-pointer"
+                        onClick={beginActiveWorkout}
+                        className="px-8 py-4 bg-primary text-on-primary font-space font-bold text-sm sm:text-base hover:brightness-110 shadow-[0_0_24px_rgba(255,226,133,0.28)] cursor-pointer"
                       >
-                        {submitting
-                          ? "Guardando marcas..."
-                          : `Finalizar y guardar marcas (+${livePreview.xp} XP · +${livePreview.gold} G)`}
+                        ▶ EMPEZAR ENTRENAMIENTO
                       </button>
                     </div>
                   </div>
                 </div>
-              </div>
+              ) : (
+                <div className="bg-surface-container-low border border-secondary/70 shadow-2xl flex flex-col gap-5">
+                  <div className="h-0.5 w-full bg-secondary" />
+                  <div className="px-4 pb-5 lg:px-6 lg:pb-6 flex flex-col gap-5">
+                    {/* Sticky Mobile-Friendly Arena HUD (Always visible while scrolling exercises) */}
+                    <div className="sticky top-2 z-30 bg-surface-container-lowest/95 backdrop-blur-md border-2 border-secondary/75 shadow-2xl p-3 sm:p-4 space-y-3">
+                      {/* Top Strip: Continuous General Clock + Progress + Sound/WakeLock */}
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <div>
+                            <div className="text-[10px] font-space text-outline uppercase">
+                              Cronómetro general
+                            </div>
+                            <div className="font-space font-bold text-2xl sm:text-3xl text-primary tabular-nums leading-none mt-0.5">
+                              {formatDurationSeconds(activeSession.elapsedSeconds)}
+                            </div>
+                          </div>
+                          <div className="h-8 w-px bg-outline-variant/40" />
+                          <div className="min-w-0">
+                            <div className="font-space font-bold text-xs sm:text-sm text-on-surface truncate">
+                              {activeSession.routine.title}
+                            </div>
+                            <div className="text-[11px] font-space text-secondary tabular-nums">
+                              {activeSession.checkedExerciseIds.length}/
+                              {activeSession.exercises.length} ejercicios ·{" "}
+                              {MARKS_BONUS_RATES[livePreview.tier].label}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                          {isWakeLockSupported() && (
+                            <span
+                              className={`px-2 py-1 border text-[10px] font-space ${
+                                displayedWakeLockActive
+                                  ? "bg-surface-container border-secondary/50 text-secondary"
+                                  : "bg-surface-container border-outline-variant/40 text-outline"
+                              }`}
+                            >
+                              {displayedWakeLockActive
+                                ? "Pantalla siempre activa"
+                                : "Pantalla normal"}
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              unlockTrainingAudio();
+                              setSoundEnabled((v) => !v);
+                            }}
+                            className={`px-2.5 py-1 border text-[11px] font-space font-bold cursor-pointer ${
+                              soundEnabled
+                                ? "bg-secondary/15 border-secondary text-secondary"
+                                : "bg-surface-container border-outline-variant text-outline"
+                            }`}
+                          >
+                            {soundEnabled ? "Alarma ON" : "Silencio"}
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Contextual Live Countdown / Alarm Banner */}
+                      {activeSession.restFinishedAlert ? (
+                        <div className="bg-primary/20 border-2 border-primary p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-[0_0_18px_rgba(255,226,133,0.22)]">
+                          <span className="font-space font-bold text-xs sm:text-sm text-primary">
+                            {activeSession.restFinishedAlert}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setActiveSession((prev) =>
+                                prev ? { ...prev, restFinishedAlert: null } : prev
+                              )
+                            }
+                            className="px-3.5 py-1.5 bg-primary text-on-primary font-space font-bold text-xs whitespace-nowrap cursor-pointer"
+                          >
+                            ¡Listo, seguir!
+                          </button>
+                        </div>
+                      ) : activeSession.workTimer ? (
+                        <div className="bg-secondary/15 border border-secondary p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                          <div className="min-w-0">
+                            <div className="text-[11px] font-space text-secondary font-bold">
+                              Cronómetro de serie · {activeSession.workTimer.exerciseName} (Serie {activeSession.workTimer.setIndex + 1})
+                            </div>
+                            <div className="flex items-baseline gap-2 tabular-nums mt-0.5">
+                              <span className="font-space font-bold text-2xl sm:text-3xl text-secondary">
+                                {activeSession.workTimer.mode === "countdown"
+                                  ? formatDurationSeconds(
+                                      activeSession.workTimer.remainingSeconds
+                                    )
+                                  : formatDurationSeconds(
+                                      activeSession.workTimer.elapsedSeconds
+                                    )}
+                              </span>
+                              {activeSession.workTimer.mode === "countdown" && (
+                                <span className="text-xs font-space text-outline">
+                                  / {formatDurationSeconds(activeSession.workTimer.totalSeconds)} · Al terminar sonará alarma y descanso de {activeSession.workTimer.restSeconds}s
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => handleStopSetTimer(true)}
+                              className="px-3.5 py-2 bg-primary text-on-primary font-space font-bold text-xs cursor-pointer"
+                            >
+                              ✓ Terminar y descansar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleStopSetTimer(false)}
+                              className="px-2.5 py-2 bg-surface-container border border-outline-variant text-xs text-outline hover:text-error cursor-pointer"
+                            >
+                              Cancelar
+                            </button>
+                          </div>
+                        </div>
+                      ) : activeSession.restTimer ? (
+                        <div className="bg-surface-container border border-secondary/70 p-3 space-y-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                              <div className="text-[11px] font-space text-secondary">
+                                Descanso en curso · {activeSession.restTimer.label}
+                              </div>
+                              <div className="flex items-baseline gap-2 tabular-nums">
+                                <span className="font-space font-bold text-2xl sm:text-3xl text-secondary">
+                                  {formatDurationSeconds(
+                                    activeSession.restTimer.remainingSeconds
+                                  )}
+                                </span>
+                                <span className="text-xs font-space text-outline">
+                                  / {formatDurationSeconds(activeSession.restTimer.totalSeconds)}
+                                </span>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => extendRestTimer(15)}
+                                className="px-3 py-1.5 bg-surface-container-lowest border border-secondary/60 text-secondary font-space font-bold text-xs cursor-pointer"
+                              >
+                                +15s
+                              </button>
+                              <button
+                                type="button"
+                                onClick={skipRestTimer}
+                                className="px-3 py-1.5 bg-surface-container-lowest border border-outline-variant text-on-surface hover:border-primary font-space font-bold text-xs cursor-pointer"
+                              >
+                                Saltar descanso
+                              </button>
+                            </div>
+                          </div>
+
+                          <div
+                            className="grid grid-cols-10 gap-1"
+                            aria-label="Progreso de descanso"
+                          >
+                            {Array.from({ length: 10 }).map((_, idx) => {
+                              const ratio =
+                                activeSession.restTimer &&
+                                activeSession.restTimer.totalSeconds > 0
+                                  ? activeSession.restTimer.remainingSeconds /
+                                    activeSession.restTimer.totalSeconds
+                                  : 0;
+                              const activeBlocks = Math.ceil(ratio * 10);
+                              return (
+                                <div
+                                  key={idx}
+                                  className={`h-1.5 border ${
+                                    idx < activeBlocks
+                                      ? "bg-secondary border-secondary"
+                                      : "bg-surface-container-lowest border-outline-variant/30"
+                                  }`}
+                                />
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-outline-variant/30 text-[11px] font-space">
+                          <span className="text-on-surface-variant">
+                            {activeSession.setFinishedAlert ??
+                              'Tocá "▶ Crono" o "✓ Serie lista" en cada serie para iniciar su descanso automático.'}
+                          </span>
+                          <div className="flex items-center gap-1">
+                            {[30, 60, 90, 120].map((sec) => (
+                              <button
+                                key={sec}
+                                type="button"
+                                onClick={() => startRestTimer(sec, "Descanso manual")}
+                                className="px-2 py-1 bg-surface-container border border-outline-variant/60 hover:border-secondary text-on-surface tabular-nums cursor-pointer"
+                              >
+                                {sec}s
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Protocol Reminder + Segmented Exercise Bar */}
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-outline-variant/40">
+                      <div className="space-y-1 min-w-0">
+                        {activeSession.routine.progressionRule && (
+                          <p className="text-[11px] font-space text-on-surface-variant">
+                            <span className="text-secondary font-bold">
+                              Sobrecarga activa:{" "}
+                            </span>
+                            {activeSession.routine.progressionRule}
+                            {activeSession.routine.source
+                              ? ` · Fuente: ${activeSession.routine.source}`
+                              : ""}
+                          </p>
+                        )}
+                      </div>
+
+                      <div
+                        className="grid grid-cols-10 gap-1 shrink-0"
+                        aria-label="Progreso de ejercicios"
+                      >
+                        {Array.from({ length: 10 }).map((_, idx) => {
+                          const total = Math.max(
+                            1,
+                            activeSession.exercises.length
+                          );
+                          const filledCount = Math.round(
+                            (activeSession.checkedExerciseIds.length / total) *
+                              10
+                          );
+                          const filled = idx < filledCount;
+                          return (
+                            <div
+                              key={idx}
+                              className={`w-3 h-2.5 border ${
+                                filled
+                                  ? "bg-primary border-primary"
+                                  : "bg-surface-container-highest border-outline-variant/40"
+                              }`}
+                            />
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Exercise Set-Logging Cards */}
+                    <ul className="space-y-3">
+                      {activeSession.exercises.map((ex, index) => {
+                        const def = findExerciseDefinition(
+                          ex.exercise_id,
+                          ex.name
+                        );
+                        const firstIncompleteIdx = activeSession.exercises.findIndex(
+                          (item) =>
+                            !activeSession.checkedExerciseIds.includes(item.id)
+                        );
+                        return (
+                          <ExerciseSessionCard
+                            key={ex.id}
+                            exerciseKey={ex.id}
+                            index={index}
+                            exerciseId={ex.exercise_id}
+                            exerciseName={ex.name}
+                            prescription={ex.prescription}
+                            restSeconds={ex.restSeconds}
+                            note={ex.note}
+                            done={activeSession.checkedExerciseIds.includes(
+                              ex.id
+                            )}
+                            isCurrentExercise={index === firstIncompleteIdx}
+                            sets={activeSession.setsByExerciseKey[ex.id] ?? [{}]}
+                            lastSession={getLastExerciseSession(def.id)}
+                            personalRecord={personalRecords[def.id]}
+                            bodyWeightKg={activeSession.sessionBodyWeight}
+                            activeWorkTimer={activeSession.workTimer}
+                            onToggleDone={() =>
+                              toggleExerciseDone(ex.id, ex.restSeconds)
+                            }
+                            onChangeSets={(nextSets) =>
+                              updateExerciseSets(ex.id, nextSets)
+                            }
+                            onCompleteSet={(setIdx, committedSet) =>
+                              handleCompleteSet(ex.id, setIdx, committedSet)
+                            }
+                            onStartSetTimer={(setIdx, targetSeconds) =>
+                              handleStartSetTimer(ex.id, setIdx, targetSeconds)
+                            }
+                            onStopSetTimer={handleStopSetTimer}
+                            onStartRest={startRestTimer}
+                            onOpenHistory={(id, name) =>
+                              setHistoryTarget({ id, name })
+                            }
+                          />
+                        );
+                      })}
+                    </ul>
+
+                    {/* Add Extra Exercise / Trial Lift */}
+                    <div className="bg-surface-container border border-dashed border-secondary/45 p-3.5 flex flex-col sm:flex-row sm:items-center gap-2.5">
+                      <span className="text-xs font-space text-on-surface-variant shrink-0">
+                        Añadir ejercicio extra o prueba:
+                      </span>
+                      <select
+                        value={extraExerciseId}
+                        onChange={(e) => setExtraExerciseId(e.target.value)}
+                        className="flex-1 bg-surface-container-high border border-outline-variant px-2.5 py-1.5 text-xs text-on-surface focus:border-secondary focus:outline-none"
+                      >
+                        {EXERCISE_CATALOG.map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.name}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={addExtraExerciseToSession}
+                        className="px-3.5 py-1.5 bg-surface-container-lowest border border-secondary/60 text-secondary hover:bg-secondary hover:text-on-secondary font-space font-bold text-xs whitespace-nowrap cursor-pointer"
+                      >
+                        + Añadir a sesión
+                      </button>
+                    </div>
+
+                    {/* Finish Controls with Inline Cancel Confirmation */}
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-outline-variant/40">
+                      {confirmCancelSession ? (
+                        <div className="flex flex-wrap items-center gap-2 bg-error/10 border border-error/50 px-3 py-1.5">
+                          <span className="text-xs font-space text-error font-bold">
+                            ¿Descartar sesión actual?
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActiveSession(null);
+                              setConfirmCancelSession(false);
+                            }}
+                            className="px-2.5 py-1 bg-error text-on-error font-space font-bold text-xs cursor-pointer"
+                          >
+                            Sí, descartar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmCancelSession(false)}
+                            className="px-2.5 py-1 bg-surface-container border border-outline-variant text-on-surface font-space text-xs cursor-pointer"
+                          >
+                            Seguir
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmCancelSession(true)}
+                          className="px-4 py-2 bg-surface-container border border-outline-variant text-on-surface-variant hover:border-error hover:text-error font-space font-bold text-xs cursor-pointer self-start sm:self-auto"
+                        >
+                          Cancelar sesión
+                        </button>
+                      )}
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={submitting}
+                          onClick={() => finishWorkout(false)}
+                          className="px-3.5 py-2 bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface font-space text-xs cursor-pointer"
+                          title="Completa la rutina con XP calibrado sin registrar series ni evaluar pruebas"
+                        >
+                          Cerrar sin marcas (+{livePreview.baseXpAfterEconomy} XP)
+                        </button>
+                        <button
+                          type="button"
+                          disabled={submitting}
+                          onClick={() => finishWorkout(true)}
+                          className="px-5 py-3 bg-primary text-on-primary font-space font-bold text-xs sm:text-sm hover:brightness-110 disabled:opacity-50 tabular-nums shadow-[0_0_16px_rgba(255,226,133,0.22)] cursor-pointer"
+                        >
+                          {submitting
+                            ? "Guardando marcas..."
+                            : `Finalizar entrenamiento (+${livePreview.xp} XP · +${livePreview.gold} G)`}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )
             ) : (
               <div className="space-y-4">
                 {/* Equipment Mode Filter */}
@@ -1667,10 +2502,10 @@ function EntrenamientoView({
                               <>
                                 <button
                                   type="button"
-                                  onClick={() => startWorkout(routine)}
-                                  className="flex-1 py-2 px-4 bg-primary text-on-primary font-space font-bold text-xs hover:brightness-110 transition-all whitespace-nowrap cursor-pointer"
+                                  onClick={() => prepareWorkout(routine)}
+                                  className="flex-1 py-2.5 px-4 bg-primary text-on-primary font-space font-bold text-xs hover:brightness-110 transition-all whitespace-nowrap cursor-pointer"
                                 >
-                                  Iniciar entrenamiento
+                                  Elegir y preparar →
                                 </button>
                                 <button
                                   type="button"
@@ -1708,7 +2543,7 @@ function EntrenamientoView({
                 </div>
               ) : logs.length === 0 ? (
                 <div className="text-xs font-space text-on-surface-variant bg-surface-container border border-outline-variant/30 py-6 text-center">
-                  Todavía no registraste sesiones. Elegí una rutina arriba y presioná &ldquo;Iniciar entrenamiento&rdquo;.
+                  Todavía no registraste sesiones. Elegí una rutina arriba y presioná &ldquo;Elegir y preparar&rdquo;.
                 </div>
               ) : (
                 <div className="overflow-x-auto border border-outline-variant/40">

@@ -36,14 +36,18 @@ export function useTransactions() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    const { data, error } = await supabase
+  const fetchTransactionsData = useCallback(async () => {
+    return supabase
       .from("transactions")
       .select("*")
       .order("date", { ascending: false })
       .order("created_at", { ascending: false });
+  }, []);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    const { data, error } = await fetchTransactionsData();
 
     if (error) {
       setError(error.message);
@@ -51,11 +55,26 @@ export function useTransactions() {
       setTransactions(data ?? []);
     }
     setLoading(false);
-  }, []);
+  }, [fetchTransactionsData]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let active = true;
+
+    void fetchTransactionsData().then(({ data, error }) => {
+      if (!active) return;
+
+      if (error) {
+        setError(error.message);
+      } else {
+        setTransactions(data ?? []);
+      }
+      setLoading(false);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [fetchTransactionsData]);
 
   async function addTransaction(input: NewTransaction) {
     const { data, error } = await supabase

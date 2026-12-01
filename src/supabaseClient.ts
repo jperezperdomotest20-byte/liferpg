@@ -305,6 +305,7 @@ function createDefaultDb(): Record<string, Row[]> {
     training_logs: [],
     training_personal_records: [],
     training_trial_completions: [],
+    user_profiles: [],
   };
 }
 

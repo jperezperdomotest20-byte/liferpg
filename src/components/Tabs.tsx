@@ -1,4 +1,4 @@
-type TabId = "contable" | "inventario" | "misiones" | "entrenamiento" | "tienda";
+import type { TabId } from "../context/navigationStore";
 
 interface Tab {
   id: TabId;
@@ -7,11 +7,13 @@ interface Tab {
 }
 
 const tabs: Tab[] = [
+  { id: "hoy", label: "HOY", icon: "wb_twilight" },
   { id: "contable", label: "CONTABLE", icon: "receipt_long" },
   { id: "inventario", label: "INVENTARIO", icon: "inventory_2" },
   { id: "misiones", label: "MISIONES", icon: "swords" },
   { id: "entrenamiento", label: "ENTRENAMIENTO", icon: "fitness_center" },
   { id: "tienda", label: "TIENDA", icon: "storefront" },
+  { id: "perfil", label: "PERFIL", icon: "person" },
 ];
 
 interface TabsProps {
@@ -30,7 +32,7 @@ function Tabs({
   return (
     <nav
       aria-label="Comandos Principales"
-      className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2"
+      className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2"
     >
       {tabs.map((tab) => {
         const isActive = tab.id === activeTab;
@@ -44,7 +46,7 @@ function Tabs({
             key={tab.id}
             type="button"
             onClick={() => onChange(tab.id)}
-            className={`group relative flex items-center justify-center gap-2 py-2.5 px-3 border transition-all active:translate-y-0.5 cursor-pointer whitespace-nowrap shrink-0 ${
+            className={`group relative flex items-center justify-center gap-1.5 py-2.5 px-2.5 border transition-all active:translate-y-0.5 cursor-pointer whitespace-nowrap shrink-0 ${
               isActive
                 ? "bg-surface-container-high border-primary/80 shadow-[0_0_16px_rgba(231,196,70,0.3)]"
                 : "bg-surface-container-low border-outline-variant/50 hover:bg-surface-container text-outline hover:text-on-surface hover:border-outline"

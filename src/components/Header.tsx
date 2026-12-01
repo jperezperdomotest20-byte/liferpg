@@ -2,6 +2,8 @@ import { supabase } from "../supabaseClient";
 
 interface HeaderProps {
   userEmail: string;
+  displayName?: string;
+  avatarUrl?: string | null;
   balance: number;
   totalIncome: number;
   totalExpenses: number;
@@ -11,10 +13,13 @@ interface HeaderProps {
   streakDays: number;
   adventurerGold: number;
   rankTitle: string;
+  onOpenProfile?: () => void;
 }
 
 function Header({
   userEmail,
+  displayName,
+  avatarUrl,
   balance,
   totalIncome,
   totalExpenses,
@@ -24,9 +29,11 @@ function Header({
   streakDays,
   adventurerGold,
   rankTitle,
+  onOpenProfile,
 }: HeaderProps) {
   const porcentajeXP = xpNext > 0 ? Math.min(100, Math.round((xp / xpNext) * 100)) : 0;
-  const avatarInitial = (userEmail.trim()[0] ?? "A").toUpperCase();
+  const shownName = displayName?.trim() || userEmail;
+  const avatarInitial = (shownName.trim()[0] ?? "A").toUpperCase();
 
   async function handleLogout() {
     await supabase.auth.signOut();
@@ -117,12 +124,25 @@ function Header({
 
       {/* Box Sub-Footer Strip */}
       <div className="mt-4 bg-surface-container-low border border-outline-variant/40 px-3 py-2 flex flex-wrap items-center justify-between gap-2 relative z-10">
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="w-5 h-5 bg-primary flex items-center justify-center font-space font-bold text-[10px] text-on-primary shrink-0">
-            {avatarInitial}
-          </div>
-          <span className="font-space font-bold text-[11px] text-on-surface truncate">
-            {userEmail}
+        <button
+          type="button"
+          onClick={onOpenProfile}
+          className="flex items-center gap-2 min-w-0 text-left hover:text-primary transition-colors cursor-pointer"
+          title="Ver ficha y perfil completo"
+        >
+          {avatarUrl ? (
+            <img
+              src={avatarUrl}
+              alt={shownName}
+              className="w-6 h-6 object-cover border border-primary/70 shrink-0"
+            />
+          ) : (
+            <div className="w-6 h-6 bg-primary flex items-center justify-center font-space font-bold text-[10px] text-on-primary shrink-0">
+              {avatarInitial}
+            </div>
+          )}
+          <span className="font-space font-bold text-[11px] text-on-surface hover:text-primary truncate">
+            {shownName}
           </span>
           <span className="hidden sm:inline font-space text-[10px] text-outline-variant">
             |
@@ -130,7 +150,7 @@ function Header({
           <span className="hidden sm:inline font-space font-bold text-[10px] tracking-widest text-tertiary">
             ROL: {rankTitle}
           </span>
-        </div>
+        </button>
         <button
           type="button"
           onClick={handleLogout}

@@ -33,15 +33,19 @@ export function useDebts() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-
-    const { data, error } = await supabase
+  const fetchDebtsData = useCallback(async () => {
+    return supabase
       .from("debts")
       .select("*")
       .order("status", { ascending: true })
       .order("date_started", { ascending: false });
+  }, []);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+
+    const { data, error } = await fetchDebtsData();
 
     if (error) {
       setError(error.message);
@@ -49,11 +53,26 @@ export function useDebts() {
       setDebts(data ?? []);
     }
     setLoading(false);
-  }, []);
+  }, [fetchDebtsData]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let active = true;
+
+    void fetchDebtsData().then(({ data, error }) => {
+      if (!active) return;
+
+      if (error) {
+        setError(error.message);
+      } else {
+        setDebts(data ?? []);
+      }
+      setLoading(false);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [fetchDebtsData]);
 
   // Crear deuda + transacción vinculada
   // Devuelve el debt_id para que App pueda refrescar transacciones

@@ -1,23 +1,40 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "./hooks/useAuth";
 import { useTransactions, type GroupedTransactionInput, type NewTransaction } from "./hooks/useTransactions";
 import { useChests, type NewChest } from "./hooks/useChests";
 import { useDebts, type NewDebt } from "./hooks/useDebts";
 import { usePlayerStats } from "./hooks/usePlayerStats";
 import { useMissions, type MissionActionResult } from "./hooks/useMissions";
+import { useMissionReminders } from "./hooks/useMissionReminders";
 import { useInventory, type InventoryItem, type NewInventoryItem } from "./hooks/useInventory";
 import { useShop, type ShopReward } from "./hooks/useShop";
 import { useTraining } from "./hooks/useTraining";
+import { useUserProfile } from "./hooks/useUserProfile";
+import {
+  isBgmAudioRunning,
+  loadBgmPreference,
+  saveBgmPreference,
+  startBgmLoop,
+  stopBgmLoop,
+} from "./utils/bgmAudio";
 import { CHARACTER_BUILDS, type TrainingRoutine } from "./utils/trainingBuilds";
 import type { ExerciseLog } from "./utils/trainingDomain";
+import { NavigationProvider } from "./context/NavigationContext";
+import { useNavigation } from "./context/navigationStore";
+import AppFooter from "./components/AppFooter";
 import ChestsView from "./components/ChestsView";
 import AuthView from "./components/AuthView";
 import Header from "./components/Header";
+import HoyView from "./components/HoyView";
+import OfflineIndicator from "./components/OfflineIndicator";
+import PWAInstallButton from "./components/PWAInstallButton";
+import QuickAddFab from "./components/QuickAddFab";
 import { Tabs, type TabId } from "./components/Tabs";
 import ContableView from "./components/ContableView";
 import InventarioView from "./components/InventarioView";
 import MisionesView from "./components/MisionesView";
 import EntrenamientoView from "./components/EntrenamientoView";
+import PerfilView from "./components/PerfilView";
 import ShopView from "./components/ShopView";
 import XpFeedback from "./components/XpFeedback";
 
@@ -47,7 +64,6 @@ function PixelSoulHeart({ className = "w-7 h-7" }: { className?: string }) {
 
 function App() {
   const { user, loading: authLoading } = useAuth();
-  const [activeTab, setActiveTab] = useState<TabId>("contable");
 
   if (authLoading) {
     return (
@@ -64,27 +80,62 @@ function App() {
   }
 
   return (
-    <AuthenticatedApp
-      userId={user.id}
-      userEmail={user.email ?? ""}
-      activeTab={activeTab}
-      setActiveTab={setActiveTab}
-    />
+    <NavigationProvider>
+      <AuthenticatedApp userId={user.id} userEmail={user.email ?? ""} />
+    </NavigationProvider>
   );
 }
 
 function AuthenticatedApp({
   userId,
   userEmail,
-  activeTab,
-  setActiveTab,
 }: {
   userId: string;
   userEmail: string;
-  activeTab: TabId;
-  setActiveTab: (t: TabId) => void;
 }) {
-  const [bgmEnabled, setBgmEnabled] = useState(true);
+  const { activeTab: navTab, navParams, launchNonce, navigateTo, clearNavParams } =
+    useNavigation();
+  const activeTab: TabId = navTab === "mapa" ? "hoy" : navTab;
+  const setActiveTab = (t: TabId) => navigateTo(t);
+  const [isTrainingArenaActive, setIsTrainingArenaActive] = useState(false);
+  const [bgmEnabled, setBgmEnabled] = useState<boolean>(() =>
+    loadBgmPreference()
+  );
+
+  useEffect(() => {
+    if (!bgmEnabled) {
+      stopBgmLoop();
+      return;
+    }
+
+    void startBgmLoop();
+
+    const unlockOnGesture = () => {
+      if (!isBgmAudioRunning()) {
+        void startBgmLoop();
+      }
+    };
+
+    window.addEventListener("pointerdown", unlockOnGesture, { once: true });
+    window.addEventListener("keydown", unlockOnGesture, { once: true });
+
+    return () => {
+      window.removeEventListener("pointerdown", unlockOnGesture);
+      window.removeEventListener("keydown", unlockOnGesture);
+      stopBgmLoop();
+    };
+  }, [bgmEnabled]);
+
+  function handleToggleBgm() {
+    const next = !bgmEnabled;
+    saveBgmPreference(next);
+    setBgmEnabled(next);
+    if (next) {
+      void startBgmLoop();
+    } else {
+      stopBgmLoop();
+    }
+  }
 
   const {
     stats,
@@ -139,6 +190,8 @@ function AuthenticatedApp({
     deleteMission,
   } = useMissions(userId);
 
+  const missionReminders = useMissionReminders(userId, dueTodayMissions);
+
   const {
     rewards: shopRewards,
     loading: shopLoading,
@@ -182,6 +235,15 @@ function AuthenticatedApp({
     repairItem,
     deleteItem,
   } = useInventory(userId);
+
+  const {
+    profile: userProfile,
+    loading: profileLoading,
+    uploadingAvatar,
+    saveProfileDetails,
+    uploadAvatar,
+    removeAvatar,
+  } = useUserProfile(userId);
 
   async function applyMissionResult(res: MissionActionResult) {
     if (res.error || (res.xpAwarded <= 0 && res.goldAwarded <= 0)) return;
@@ -392,7 +454,18 @@ function AuthenticatedApp({
             </div>
           </div>
 
-          <nav className="hidden lg:flex items-center gap-6">
+          <nav className="hidden lg:flex items-center gap-5">
+            <button
+              type="button"
+              onClick={() => setActiveTab("hoy")}
+              className={`font-space text-xs tracking-wider transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                activeTab === "hoy"
+                  ? "text-primary font-bold border-b-2 border-primary pb-0.5"
+                  : "text-on-surface-variant hover:text-on-surface"
+              }`}
+            >
+              HOY
+            </button>
             <button
               type="button"
               onClick={() => setActiveTab("contable")}
@@ -450,28 +523,59 @@ function AuthenticatedApp({
             </button>
           </nav>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <OfflineIndicator />
+            <PWAInstallButton />
             <button
               type="button"
               aria-label="Audio Toggle"
-              onClick={() => setBgmEnabled((prev) => !prev)}
-              className="flex items-center gap-1.5 px-2.5 py-1 bg-surface-container border border-outline-variant/60 text-on-surface hover:bg-surface-container-high transition-colors cursor-pointer"
+              aria-pressed={bgmEnabled}
+              title={
+                bgmEnabled
+                  ? "Música chiptune Dark World activa (clic para silenciar)"
+                  : "Música chiptune silenciada (clic para activar)"
+              }
+              onClick={handleToggleBgm}
+              className={`flex items-center gap-1.5 px-2.5 py-1 border transition-colors cursor-pointer ${
+                bgmEnabled
+                  ? "bg-surface-container-high border-secondary/60 text-secondary"
+                  : "bg-surface-container border-outline-variant/60 text-on-surface-variant hover:bg-surface-container-high"
+              }`}
             >
-              <span className="material-symbols-outlined text-[18px] text-secondary">
+              <span className="material-symbols-outlined text-[18px]">
                 {bgmEnabled ? "volume_up" : "volume_off"}
               </span>
-              <span className="font-space font-bold text-[10px] tracking-widest hidden sm:inline text-secondary">
+              <span className="font-space font-bold text-[10px] tracking-widest hidden sm:inline">
                 BGM: {bgmEnabled ? "ON" : "OFF"}
               </span>
             </button>
-            <div
-              className="w-8 h-8 rounded-full bg-primary flex items-center justify-center shadow-[0_0_10px_rgba(255,226,133,0.4)]"
-              title={userEmail}
+            <button
+              type="button"
+              onClick={() => setActiveTab("perfil")}
+              className={`flex items-center gap-2 px-2.5 py-1 border transition-colors cursor-pointer ${
+                activeTab === "perfil"
+                  ? "bg-surface-container-high border-primary text-primary shadow-[0_0_12px_rgba(255,226,133,0.3)]"
+                  : "bg-surface-container border-outline-variant/60 text-on-surface hover:border-primary/60 hover:text-primary"
+              }`}
+              title="Ver Perfil Completo"
             >
-              <span className="material-symbols-outlined text-on-primary text-[18px]">
-                person
+              {userProfile.avatar_url ? (
+                <img
+                  src={userProfile.avatar_url}
+                  alt="Perfil"
+                  className="w-6 h-6 object-cover border border-primary/70"
+                />
+              ) : (
+                <span className="w-6 h-6 bg-primary flex items-center justify-center text-on-primary">
+                  <span className="material-symbols-outlined text-[16px]">
+                    person
+                  </span>
+                </span>
+              )}
+              <span className="font-space font-bold text-[10px] tracking-widest">
+                PERFIL
               </span>
-            </div>
+            </button>
           </div>
         </div>
       </header>
@@ -488,6 +592,8 @@ function AuthenticatedApp({
           <div className="w-full max-w-[1024px] flex flex-col gap-6 relative z-10">
             <Header
               userEmail={userEmail}
+              displayName={userProfile.display_name}
+              avatarUrl={userProfile.avatar_url}
               balance={balance}
               totalIncome={totalIncome}
               totalExpenses={totalExpenses}
@@ -497,6 +603,7 @@ function AuthenticatedApp({
               streakDays={stats.streak_days}
               adventurerGold={stats.adventurer_gold}
               rankTitle={rankTitle}
+              onOpenProfile={() => setActiveTab("perfil")}
             />
 
             <Tabs
@@ -505,6 +612,26 @@ function AuthenticatedApp({
               activeMissionsCount={dueTodayMissions.length}
               adventurerGold={stats.adventurer_gold}
             />
+
+            {activeTab === "hoy" && (
+              <HoyView
+                userId={userId}
+                playerName={userProfile.display_name}
+                stats={stats}
+                dueTodayMissions={dueTodayMissions}
+                missionsLoading={missionsLoading}
+                onCompleteMission={handleCompleteMission}
+                onAdvanceMission={handleAdvanceMission}
+                activeBuild={activeBuild}
+                equippedSubclasses={equippedSubclasses}
+                customRoutines={customRoutines}
+                trainingLogs={trainingLogs}
+                trialCompletions={trialCompletions}
+                inventoryItems={inventoryItems}
+                chests={chests}
+                availablePercentage={availablePercentage}
+              />
+            )}
 
             {activeTab === "contable" && (
               <div className="flex flex-col gap-6">
@@ -556,17 +683,31 @@ function AuthenticatedApp({
                 completedMissions={completedMissions}
                 loading={missionsLoading}
                 error={missionsError}
+                reminders={{
+                  supported: missionReminders.supported,
+                  permission: missionReminders.permission,
+                  enabled: missionReminders.enabled,
+                  scheduledTodayCount: missionReminders.scheduledTodayCount,
+                  lastNotifiedInfo: missionReminders.lastNotifiedInfo,
+                  onToggle: async () => {
+                    await missionReminders.toggleReminders();
+                  },
+                  onTest: missionReminders.sendTestReminder,
+                }}
                 onAddMission={addMission}
                 onAdvanceMission={handleAdvanceMission}
                 onCompleteMission={handleCompleteMission}
                 onToggleSubtask={handleToggleSubtask}
                 onTogglePause={handleTogglePauseMission}
                 onDeleteMission={handleDeleteMission}
+                openNewMissionSignal={Boolean(navParams?.openNewMission)}
+                onConsumeOpenNewMission={clearNavParams}
               />
             )}
 
             {activeTab === "entrenamiento" && (
               <EntrenamientoView
+                key={`training-${launchNonce}`}
                 activeBuild={activeBuild}
                 equippedSubclasses={equippedSubclasses}
                 subclassSessions={subclassSessions}
@@ -588,6 +729,17 @@ function AuthenticatedApp({
                 onCompleteWorkout={handleCompleteWorkout}
                 onDeclareTrialCompleted={handleDeclareTrialCompleted}
                 onSendRoutineToMissions={addMission}
+                pendingLaunch={
+                  navParams?.routineId
+                    ? {
+                        routineId: navParams.routineId,
+                        buildId: navParams.buildId,
+                        autoStart: navParams.autoStart,
+                      }
+                    : null
+                }
+                onConsumePendingLaunch={clearNavParams}
+                onArenaActiveChange={setIsTrainingArenaActive}
               />
             )}
 
@@ -601,20 +753,64 @@ function AuthenticatedApp({
                 onDeleteReward={deleteShopReward}
               />
             )}
+
+            {activeTab === "perfil" && (
+              <PerfilView
+                userEmail={userEmail}
+                profile={userProfile}
+                profileLoading={profileLoading}
+                uploadingAvatar={uploadingAvatar}
+                onSaveProfile={saveProfileDetails}
+                onUploadAvatar={uploadAvatar}
+                onRemoveAvatar={removeAvatar}
+                stats={stats}
+                xpNext={xpNext}
+                rankTitle={rankTitle}
+                balance={balance}
+                totalIncome={totalIncome}
+                totalExpenses={totalExpenses}
+                chests={chests}
+                debts={debts.debts}
+                inventoryItems={inventoryItems}
+                criticalItemsCount={criticalItems.length}
+                averageDurability={averageDurability}
+                dueTodayCount={dueTodayMissions.length}
+                upcomingCount={upcomingMissions.length}
+                pausedCount={pausedMissions.length}
+                completedMissions={completedMissions}
+                shopRewards={shopRewards}
+                activeBuild={activeBuild}
+                equippedSubclasses={equippedSubclasses}
+                subclassSessions={subclassSessions}
+                bodyWeightKg={bodyWeightKg}
+                trainingLogs={trainingLogs}
+                personalRecords={personalRecords}
+                trialCompletions={trialCompletions}
+                unlockedTitles={unlockedTitles}
+                sessionsByBuild={sessionsByBuild}
+                masteryPointsByBuild={masteryPointsByBuild}
+                onNavigateTab={setActiveTab}
+              />
+            )}
           </div>
         </div>
       </main>
 
-      {/* Footer */}
-      <footer className="w-full bg-surface-container-lowest border-t border-outline-variant/40 py-4">
-        <div className="max-w-7xl mx-auto px-4 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 font-space font-bold text-[10px] tracking-widest text-on-surface-variant">
-          <div>© 2025 LIFERPG — TUS FINANZAS, TU AVENTURA [V 1.0.4]</div>
-          <div className="flex items-center gap-1.5">
-            <span className="inline-block w-2 h-2 rounded-full bg-secondary animate-pulse" />
-            <span>SERVIDOR: DARK WORLD [ACTIVO]</span>
-          </div>
-        </div>
-      </footer>
+      <QuickAddFab
+        hidden={isTrainingArenaActive}
+        chests={chests}
+        onAddTransaction={handleAddTransaction}
+        onAddTransactionGroup={handleAddTransactionGroup}
+        dueTodayMissions={dueTodayMissions}
+        onCompleteMission={handleCompleteMission}
+        activeBuild={activeBuild}
+        equippedSubclasses={equippedSubclasses}
+        customRoutines={customRoutines}
+        trainingLogs={trainingLogs}
+        trialCompletions={trialCompletions}
+      />
+
+      <AppFooter />
     </div>
   );
 }

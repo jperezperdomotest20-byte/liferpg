@@ -39,6 +39,7 @@ export interface SetLog {
   time_s?: number;
   distance_m?: number;
   rpe?: number;
+  completed?: boolean;
 }
 
 export interface ExerciseLog {

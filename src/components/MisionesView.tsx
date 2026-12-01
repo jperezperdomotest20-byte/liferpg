@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { NotificationPermissionState } from "../hooks/useMissionReminders";
 import type { Mission, NewMission } from "../hooks/useMissions";
 import {
   calculateMissionRewards,
@@ -9,6 +10,16 @@ import {
 } from "../utils/questBalance";
 import MissionForm from "./MissionForm";
 
+export interface MissionRemindersControl {
+  supported: boolean;
+  permission: NotificationPermissionState;
+  enabled: boolean;
+  scheduledTodayCount: number;
+  lastNotifiedInfo: string | null;
+  onToggle: () => Promise<void>;
+  onTest: () => boolean;
+}
+
 interface MisionesViewProps {
   dueTodayMissions: Mission[];
   upcomingMissions: Mission[];
@@ -16,12 +27,15 @@ interface MisionesViewProps {
   completedMissions: Mission[];
   loading: boolean;
   error: string | null;
+  reminders?: MissionRemindersControl;
   onAddMission: (input: NewMission) => Promise<{ error: string | null }>;
   onAdvanceMission: (id: string) => Promise<void>;
   onCompleteMission: (id: string) => Promise<void>;
   onToggleSubtask: (missionId: string, subtaskId: string) => Promise<void>;
   onTogglePause: (id: string) => Promise<void>;
   onDeleteMission: (id: string) => Promise<void>;
+  openNewMissionSignal?: boolean;
+  onConsumeOpenNewMission?: () => void;
 }
 
 type MissionViewFilter = "today" | "upcoming" | "paused" | "completed";
@@ -56,15 +70,20 @@ function MisionesView({
   completedMissions,
   loading,
   error,
+  reminders,
   onAddMission,
   onAdvanceMission,
   onCompleteMission,
   onToggleSubtask,
   onTogglePause,
   onDeleteMission,
+  openNewMissionSignal = false,
+  onConsumeOpenNewMission,
 }: MisionesViewProps) {
   const [filter, setFilter] = useState<MissionViewFilter>("today");
   const [showForm, setShowForm] = useState(false);
+  const [reminderFeedback, setReminderFeedback] = useState<string | null>(null);
+  const isFormOpen = showForm || openNewMissionSignal;
 
   const visibleList =
     filter === "today"
@@ -142,6 +161,111 @@ function MisionesView({
             );
           })}
         </div>
+
+        {/* Local Reminder Notifications Bar */}
+        {reminders && (
+          <div className="bg-surface-container border border-outline-variant/50 px-3 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+              <span
+                className={`material-symbols-outlined text-[18px] shrink-0 ${
+                  reminders.enabled
+                    ? "text-secondary"
+                    : reminders.permission === "denied" || !reminders.supported
+                    ? "text-error"
+                    : "text-primary"
+                }`}
+              >
+                {reminders.enabled ? "notifications_active" : "notifications_off"}
+              </span>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-space font-bold text-[10px] tracking-widest text-on-surface">
+                    ALERTAS DE HORA (REMINDER)
+                  </span>
+                  <span
+                    className={`font-space font-bold text-[9px] tracking-widest px-1.5 py-0.5 border ${
+                      !reminders.supported
+                        ? "bg-error-container/60 border-error/50 text-error"
+                        : reminders.permission === "denied"
+                        ? "bg-error-container/60 border-error/50 text-error"
+                        : reminders.enabled
+                        ? "bg-secondary/15 border-secondary/50 text-secondary"
+                        : "bg-surface-container-lowest border-outline-variant text-on-surface-variant"
+                    }`}
+                  >
+                    {!reminders.supported
+                      ? "NO SOPORTADO"
+                      : reminders.permission === "denied"
+                      ? "PERMISO DENEGADO"
+                      : reminders.enabled
+                      ? "ACTIVAS"
+                      : reminders.permission === "granted"
+                      ? "PAUSADAS"
+                      : "PERMISO PENDIENTE"}
+                  </span>
+                  {reminders.scheduledTodayCount > 0 && (
+                    <span className="font-space font-bold text-[9px] tracking-widest px-1.5 py-0.5 bg-surface-container-lowest border border-primary/40 text-primary">
+                      ⏰ {reminders.scheduledTodayCount}{" "}
+                      {reminders.scheduledTodayCount === 1 ? "HOY" : "HOY"}
+                    </span>
+                  )}
+                </div>
+                <p className="font-geist text-[11px] text-on-surface-variant mt-0.5">
+                  {!reminders.supported
+                    ? "Tu navegador actual no soporta la API local de notificaciones."
+                    : reminders.permission === "denied"
+                    ? "Las notificaciones están bloqueadas en este navegador. Habilitalas desde el ícono del candado en la barra de dirección."
+                    : reminders.enabled
+                    ? "Revisamos tus misiones cada 60 s mientras la app está abierta para avisarte sin duplicados."
+                    : "Activá los avisos locales para recibir notificaciones a la hora programada en cada misión."}
+                </p>
+                {(reminders.lastNotifiedInfo || reminderFeedback) && (
+                  <p className="font-space text-[10px] text-secondary mt-0.5">
+                    {reminderFeedback ?? `Último aviso: ${reminders.lastNotifiedInfo}`}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {reminders.enabled && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const ok = reminders.onTest();
+                    setReminderFeedback(
+                      ok
+                        ? "✓ Notificación de prueba disparada."
+                        : "No se pudo emitir la notificación de prueba."
+                    );
+                  }}
+                  className="px-2.5 py-1 bg-surface-container-lowest border border-secondary/50 text-secondary hover:bg-secondary hover:text-on-secondary font-space font-bold text-[10px] tracking-wider transition-colors cursor-pointer"
+                >
+                  PROBAR AVISO
+                </button>
+              )}
+
+              {reminders.supported && reminders.permission !== "denied" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReminderFeedback(null);
+                    void reminders.onToggle();
+                  }}
+                  className={`px-3 py-1 border font-space font-bold text-[10px] tracking-wider transition-colors cursor-pointer ${
+                    reminders.enabled
+                      ? "bg-surface-container-lowest border-outline-variant text-on-surface-variant hover:border-error hover:text-error"
+                      : "bg-primary text-on-primary border-primary hover:brightness-110"
+                  }`}
+                >
+                  {reminders.enabled
+                    ? "SILENCIAR ALERTAS"
+                    : "ACTIVAR RECORDATORIOS"}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
 
         {loading && (
           <div className="font-space text-xs text-on-surface-variant text-center py-6 animate-pulse">
@@ -374,10 +498,13 @@ function MisionesView({
         </ul>
       </section>
 
-      {showForm && (
+      {isFormOpen && (
         <MissionForm
           onSubmit={onAddMission}
-          onCancel={() => setShowForm(false)}
+          onCancel={() => {
+            setShowForm(false);
+            onConsumeOpenNewMission?.();
+          }}
         />
       )}
     </>

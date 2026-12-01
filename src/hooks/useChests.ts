@@ -37,10 +37,7 @@ export function useChests(transactions: Transaction[]) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-
+  const fetchChestsData = useCallback(async () => {
     const [chestsRes, colorsRes] = await Promise.all([
       supabase
         .from("chests")
@@ -53,6 +50,15 @@ export function useChests(transactions: Transaction[]) {
         .order("sort_order", { ascending: true }),
     ]);
 
+    return { chestsRes, colorsRes };
+  }, []);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+
+    const { chestsRes, colorsRes } = await fetchChestsData();
+
     if (chestsRes.error) {
       setError(chestsRes.error.message);
     } else {
@@ -64,11 +70,31 @@ export function useChests(transactions: Transaction[]) {
     }
 
     setLoading(false);
-  }, []);
+  }, [fetchChestsData]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let active = true;
+
+    void fetchChestsData().then(({ chestsRes, colorsRes }) => {
+      if (!active) return;
+
+      if (chestsRes.error) {
+        setError(chestsRes.error.message);
+      } else {
+        setChests(chestsRes.data ?? []);
+      }
+
+      if (!colorsRes.error) {
+        setColors(colorsRes.data ?? []);
+      }
+
+      setLoading(false);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [fetchChestsData]);
 
   async function addChest(input: NewChest) {
     const { data, error } = await supabase
