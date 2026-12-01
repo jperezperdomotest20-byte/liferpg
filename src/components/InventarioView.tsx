@@ -3,6 +3,7 @@ import type {
   InventoryItem,
   ItemCategory,
   NewInventoryItem,
+  StorageLocation,
 } from "../hooks/useInventory";
 import type { Chest } from "../hooks/useChests";
 import InventoryForm from "./InventoryForm";
@@ -29,6 +30,7 @@ interface InventarioViewProps {
 }
 
 type InventoryFilter = "all" | "critical" | ItemCategory;
+type StorageFilter = "all" | StorageLocation;
 
 const CATEGORY_META: Record<
   ItemCategory,
@@ -72,6 +74,7 @@ function InventarioView({
   onDeleteItem,
 }: InventarioViewProps) {
   const [filter, setFilter] = useState<InventoryFilter>("all");
+  const [storageFilter, setStorageFilter] = useState<StorageFilter>("all");
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [editingItem, setEditingItem] = useState<InventoryItem | null>(null);
@@ -124,7 +127,16 @@ function InventarioView({
     setRepairingItem(null);
   }
 
+  const mochilaCount = items.filter(
+    (item) => (item.storage_location ?? "mochila") === "mochila"
+  ).length;
+  const almacenCount = items.filter(
+    (item) => item.storage_location === "almacen"
+  ).length;
+
   const filteredItems = items.filter((item) => {
+    const itemStorage = item.storage_location ?? "mochila";
+    if (storageFilter !== "all" && itemStorage !== storageFilter) return false;
     if (filter === "critical" && item.durability > 30) return false;
     if (
       filter !== "all" &&
@@ -176,6 +188,47 @@ function InventarioView({
             <span className="material-symbols-outlined text-[16px]">add</span>
             NUEVO ÍTEM
           </button>
+        </div>
+
+        {/* Storage Location Filter (Mochila / Almacén / Todo) */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-outline-variant/30">
+          <div
+            role="group"
+            aria-label="Filtrar por guardado"
+            className="inline-flex items-center gap-1 p-1 bg-surface-container border border-outline-variant/40"
+          >
+            {(
+              [
+                { id: "all", label: `Todo (${items.length})` },
+                { id: "mochila", label: `Mochila (${mochilaCount})` },
+                { id: "almacen", label: `Almacén (${almacenCount})` },
+              ] as const
+            ).map((opt) => {
+              const selected = storageFilter === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setStorageFilter(opt.id)}
+                  aria-pressed={selected}
+                  className={`px-3 py-1.5 font-space font-bold text-[11px] tracking-wider whitespace-nowrap transition-colors cursor-pointer ${
+                    selected
+                      ? "bg-primary text-on-primary"
+                      : "text-on-surface-variant hover:text-on-surface"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+          <span className="font-geist text-xs text-on-surface-variant">
+            {storageFilter === "mochila"
+              ? "Uso diario accesible desde Quick-Add"
+              : storageFilter === "almacen"
+              ? "Objetos guardados en Hogar"
+              : "Mostrando mochila y almacén"}
+          </span>
         </div>
 
         {/* Filter Chips + Search */}
@@ -298,6 +351,10 @@ function InventarioView({
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2 text-xs text-on-surface-variant mt-1">
+                        <span className="font-space font-bold text-[11px] text-secondary">
+                          {item.storage_location === "almacen" ? "Almacén" : "Mochila"}
+                        </span>
+                        <span aria-hidden="true">·</span>
                         <span className="flex items-center gap-1">
                           <span className="material-symbols-outlined text-[13px] text-primary">
                             location_on

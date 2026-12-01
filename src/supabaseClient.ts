@@ -252,6 +252,7 @@ function createDefaultDb(): Record<string, Row[]> {
         name: "Pegamento en barra",
         location: "Cajón escritorio",
         category: "consumible",
+        storage_location: "almacen",
         durability: 80,
         replacement_cost: 4,
         uses_count: 5,
@@ -266,6 +267,7 @@ function createDefaultDb(): Record<string, Row[]> {
         name: "Campera de invierno",
         location: "Placard",
         category: "equipamiento",
+        storage_location: "almacen",
         durability: 45,
         replacement_cost: 90,
         uses_count: 32,
@@ -280,6 +282,7 @@ function createDefaultDb(): Record<string, Row[]> {
         name: "Auriculares",
         location: "Mochila",
         category: "herramienta",
+        storage_location: "mochila",
         durability: 95,
         replacement_cost: 60,
         uses_count: 14,
@@ -372,6 +375,14 @@ function loadDb(): Record<string, Row[]> {
           dialogue_attack: m.dialogue_attack,
           dialogue_defeat: m.dialogue_defeat,
           created_at: now,
+        }));
+      }
+      if (!Array.isArray(parsed.inventory_items)) {
+        parsed.inventory_items = [];
+      } else {
+        parsed.inventory_items = parsed.inventory_items.map((item) => ({
+          ...item,
+          storage_location: item.storage_location === "almacen" ? "almacen" : "mochila",
         }));
       }
       if (!Array.isArray(parsed.player_vitality)) parsed.player_vitality = [];
@@ -553,6 +564,7 @@ class MockQueryBuilder implements PromiseLike<QueryResult<any>> {
           ...(this.table === "world_log" ? { location_id: null, location_name: null, metadata: {} } : {}),
           ...(this.table === "guild_missions" ? { accepted_at: null, completed_at: null, failed_at: null } : {}),
           ...(this.table === "combat_logs" ? { drops: [], tactics_used: [] } : {}),
+          ...(this.table === "inventory_items" ? { storage_location: "mochila" } : {}),
           ...item,
         };
         return base;

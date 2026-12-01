@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "../supabaseClient";
 
 export type ItemCategory = "equipamiento" | "consumible" | "herramienta" | "hogar";
+export type StorageLocation = "mochila" | "almacen";
 
 export interface InventoryItem {
   id: string;
@@ -9,6 +10,7 @@ export interface InventoryItem {
   name: string;
   location: string;
   category: ItemCategory;
+  storage_location: StorageLocation;
   durability: number;
   replacement_cost: number | null;
   uses_count: number;
@@ -22,6 +24,7 @@ export interface NewInventoryItem {
   name: string;
   location: string;
   category: ItemCategory;
+  storage_location?: StorageLocation;
   durability: number;
   replacement_cost?: number | null;
   icon_path?: string | null;
@@ -30,10 +33,24 @@ export interface NewInventoryItem {
 
 const LOCAL_INVENTORY_KEY = "liferpg_inventory_fallback_v1";
 
+function normalizeStorageLocation(raw: unknown): StorageLocation {
+  return raw === "almacen" ? "almacen" : "mochila";
+}
+
+function normalizeInventoryItem(raw: InventoryItem): InventoryItem {
+  return {
+    ...raw,
+    storage_location: normalizeStorageLocation(raw.storage_location),
+  };
+}
+
 function readLocalInventory(userId: string): InventoryItem[] {
   try {
     const raw = localStorage.getItem(`${LOCAL_INVENTORY_KEY}_${userId}`);
-    if (raw) return JSON.parse(raw) as InventoryItem[];
+    if (raw) {
+      const parsed = JSON.parse(raw) as InventoryItem[];
+      return parsed.map(normalizeInventoryItem);
+    }
   } catch {
     // Ignore storage read error
   }
@@ -76,7 +93,7 @@ export function useInventory(userId: string) {
         return;
       }
 
-      const rows = (data ?? []) as InventoryItem[];
+      const rows = ((data ?? []) as InventoryItem[]).map(normalizeInventoryItem);
       useFallbackStorage.current = false;
       setItems(rows);
       writeLocalInventory(userId, rows);
@@ -93,12 +110,14 @@ export function useInventory(userId: string) {
     async (input: NewInventoryItem): Promise<{ error: string | null }> => {
       setError(null);
       const now = new Date().toISOString();
+      const storageLocation = normalizeStorageLocation(input.storage_location);
       const newRow: InventoryItem = {
         id: crypto.randomUUID(),
         user_id: userId,
         name: input.name,
         location: input.location,
         category: input.category,
+        storage_location: storageLocation,
         durability: Math.min(100, Math.max(0, Math.round(input.durability))),
         replacement_cost: input.replacement_cost ?? null,
         uses_count: 0,
@@ -116,6 +135,7 @@ export function useInventory(userId: string) {
             name: newRow.name,
             location: newRow.location,
             category: newRow.category,
+            storage_location: newRow.storage_location,
             durability: newRow.durability,
             replacement_cost: newRow.replacement_cost,
             uses_count: 0,
@@ -126,7 +146,7 @@ export function useInventory(userId: string) {
           .single();
 
         if (!insertError && data) {
-          const inserted = data as InventoryItem;
+          const inserted = normalizeInventoryItem(data as InventoryItem);
           setItems((prev) => {
             const next = [inserted, ...prev];
             writeLocalInventory(userId, next);
@@ -161,6 +181,9 @@ export function useInventory(userId: string) {
         name: input.name,
         location: input.location,
         category: input.category,
+        storage_location: normalizeStorageLocation(
+          input.storage_location ?? target.storage_location
+        ),
         durability: Math.min(100, Math.max(0, Math.round(input.durability))),
         replacement_cost: input.replacement_cost ?? null,
         icon_path: input.icon_path || null,
@@ -181,6 +204,7 @@ export function useInventory(userId: string) {
             name: updated.name,
             location: updated.location,
             category: updated.category,
+            storage_location: updated.storage_location,
             durability: updated.durability,
             replacement_cost: updated.replacement_cost,
             icon_path: updated.icon_path,

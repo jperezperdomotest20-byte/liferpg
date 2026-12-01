@@ -3,6 +3,7 @@ import type {
   InventoryItem,
   ItemCategory,
   NewInventoryItem,
+  StorageLocation,
 } from "../hooks/useInventory";
 
 interface InventoryFormProps {
@@ -25,6 +26,9 @@ function InventoryForm({ item, onSubmit, onCancel }: InventoryFormProps) {
   const [location, setLocation] = useState(item?.location ?? "");
   const [category, setCategory] = useState<ItemCategory>(
     item?.category ?? "equipamiento"
+  );
+  const [storageLocation, setStorageLocation] = useState<StorageLocation>(
+    item?.storage_location ?? "mochila"
   );
   const [durability, setDurability] = useState(
     item ? String(item.durability) : "100"
@@ -74,6 +78,7 @@ function InventoryForm({ item, onSubmit, onCancel }: InventoryFormProps) {
       name: name.trim(),
       location: location.trim(),
       category,
+      storage_location: storageLocation,
       durability: parsedDurability,
       replacement_cost: parsedCost,
       icon_path: iconPath.trim() || null,
@@ -124,6 +129,40 @@ function InventoryForm({ item, onSubmit, onCancel }: InventoryFormProps) {
                       {cat.icon}
                     </span>
                     <span className="truncate">{cat.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <label className="block font-space font-bold text-[10px] tracking-widest text-on-surface-variant mb-1">
+              GUARDADO EN
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              {(
+                [
+                  { id: "mochila", label: "MOCHILA (USO DIARIO)", icon: "backpack" },
+                  { id: "almacen", label: "ALMACÉN (HOGAR)", icon: "home_storage" },
+                ] as const
+              ).map((opt) => {
+                const selected = storageLocation === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setStorageLocation(opt.id)}
+                    aria-pressed={selected}
+                    className={`py-2 px-2.5 border text-[11px] font-space font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                      selected
+                        ? "bg-primary text-on-primary border-primary"
+                        : "bg-surface-container border-outline-variant text-outline hover:text-on-surface"
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[15px]">
+                      {opt.icon}
+                    </span>
+                    <span className="truncate">{opt.label}</span>
                   </button>
                 );
               })}

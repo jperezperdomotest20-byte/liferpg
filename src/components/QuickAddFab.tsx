@@ -2,11 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigation } from "../context/navigationStore";
 import { useUIOverlay } from "../context/uiOverlayStore";
 import type { Chest } from "../hooks/useChests";
+import type { InventoryItem } from "../hooks/useInventory";
 import type { Mission } from "../hooks/useMissions";
 import type { TrainingLog } from "../hooks/useTraining";
 import type {
   GroupedTransactionInput,
   NewTransaction,
+  Transaction,
 } from "../hooks/useTransactions";
 import { getLocalDateStr, QUEST_RANKS, calculateMissionRewards } from "../utils/questBalance";
 import {
@@ -17,11 +19,21 @@ import {
 import type { SubclassId, TrialCompletion } from "../utils/trainingDomain";
 import { getSuggestedTraining } from "../utils/hoySelectors";
 
-type QuickActionMode = "expense" | "income" | "mission" | "training" | null;
+type QuickActionMode =
+  | "expense"
+  | "income"
+  | "mission"
+  | "training"
+  | "backpack"
+  | "history"
+  | null;
 
 interface QuickAddFabProps {
   hidden?: boolean;
   chests: Chest[];
+  transactions: Transaction[];
+  inventoryItems: InventoryItem[];
+  onUseInventoryItem: (id: string) => Promise<void>;
   onAddTransaction: (input: NewTransaction) => Promise<{ error: string | null }>;
   onAddTransactionGroup: (
     input: GroupedTransactionInput
@@ -84,6 +96,9 @@ function useExternalModalOpen(): boolean {
 function QuickAddFab({
   hidden = false,
   chests,
+  transactions,
+  inventoryItems,
+  onUseInventoryItem,
   onAddTransaction,
   onAddTransactionGroup,
   dueTodayMissions,
@@ -109,8 +124,36 @@ function QuickAddFab({
   const [txError, setTxError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  // Mission quick state
+  // Mission / Backpack quick state
   const [completingId, setCompletingId] = useState<string | null>(null);
+  const [usingItemId, setUsingItemId] = useState<string | null>(null);
+
+  const backpackItems = useMemo(
+    () =>
+      inventoryItems.filter(
+        (item) => (item.storage_location ?? "mochila") === "mochila"
+      ),
+    [inventoryItems]
+  );
+  const recentTransactions = useMemo(
+    () => transactions.slice(0, 5),
+    [transactions]
+  );
+
+  useEffect(() => {
+    if (!menuOpen && mode === null) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key !== "Escape") return;
+      if (mode !== null) {
+        setMode(null);
+        setTxError(null);
+      } else if (menuOpen) {
+        setMenuOpen(false);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [menuOpen, mode]);
 
   // Training quick selector state
   const suggested = useMemo(
@@ -277,6 +320,12 @@ function QuickAddFab({
     setCompletingId(null);
   }
 
+  async function handleQuickUseBackpackItem(id: string) {
+    setUsingItemId(id);
+    await onUseInventoryItem(id);
+    setUsingItemId(null);
+  }
+
   function handleLaunchWorkout() {
     const routine = effectiveRoutine;
     closeModal();
@@ -309,11 +358,11 @@ function QuickAddFab({
         className="fixed z-40 bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] sm:bottom-6 sm:right-6 flex flex-col items-end gap-2.5"
       >
         {menuOpen && (
-          <div className="flex flex-col items-end gap-2 mb-1">
+          <div className="flex flex-col items-end gap-2 mb-1 max-h-[75vh] overflow-y-auto pr-0.5">
             <button
               type="button"
               onClick={() => openAction("expense")}
-              className="flex items-center gap-2.5 px-3.5 py-2 bg-surface-container-high border border-error/70 text-error shadow-lg hover:brightness-110 transition-all cursor-pointer"
+              className="flex items-center gap-2.5 px-3.5 py-2 bg-surface-container-high border border-error/70 text-error shadow-lg hover:brightness-110 transition-all whitespace-nowrap cursor-pointer"
             >
               <span className="font-space font-bold text-xs tracking-wider">
                 GASTO RÁPIDO
@@ -326,7 +375,7 @@ function QuickAddFab({
             <button
               type="button"
               onClick={() => openAction("income")}
-              className="flex items-center gap-2.5 px-3.5 py-2 bg-surface-container-high border border-secondary/70 text-secondary shadow-lg hover:brightness-110 transition-all cursor-pointer"
+              className="flex items-center gap-2.5 px-3.5 py-2 bg-surface-container-high border border-secondary/70 text-secondary shadow-lg hover:brightness-110 transition-all whitespace-nowrap cursor-pointer"
             >
               <span className="font-space font-bold text-xs tracking-wider">
                 INGRESO RÁPIDO
@@ -339,7 +388,7 @@ function QuickAddFab({
             <button
               type="button"
               onClick={() => openAction("mission")}
-              className="flex items-center gap-2.5 px-3.5 py-2 bg-surface-container-high border border-primary/70 text-primary shadow-lg hover:brightness-110 transition-all cursor-pointer"
+              className="flex items-center gap-2.5 px-3.5 py-2 bg-surface-container-high border border-primary/70 text-primary shadow-lg hover:brightness-110 transition-all whitespace-nowrap cursor-pointer"
             >
               <span className="font-space font-bold text-xs tracking-wider">
                 COMPLETAR MISIÓN ({dueTodayMissions.length})
@@ -352,13 +401,39 @@ function QuickAddFab({
             <button
               type="button"
               onClick={() => openAction("training")}
-              className="flex items-center gap-2.5 px-3.5 py-2 bg-surface-container-high border border-tertiary/70 text-tertiary shadow-lg hover:brightness-110 transition-all cursor-pointer"
+              className="flex items-center gap-2.5 px-3.5 py-2 bg-surface-container-high border border-tertiary/70 text-tertiary shadow-lg hover:brightness-110 transition-all whitespace-nowrap cursor-pointer"
             >
               <span className="font-space font-bold text-xs tracking-wider">
                 INICIAR ENTRENAMIENTO
               </span>
               <span className="material-symbols-outlined text-[18px]">
                 fitness_center
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => openAction("backpack")}
+              className="flex items-center gap-2.5 px-3.5 py-2 bg-surface-container-high border border-secondary/70 text-secondary shadow-lg hover:brightness-110 transition-all whitespace-nowrap cursor-pointer"
+            >
+              <span className="font-space font-bold text-xs tracking-wider">
+                MOCHILA ({backpackItems.length})
+              </span>
+              <span className="material-symbols-outlined text-[18px]">
+                backpack
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => openAction("history")}
+              className="flex items-center gap-2.5 px-3.5 py-2 bg-surface-container-high border border-outline text-on-surface shadow-lg hover:brightness-110 transition-all whitespace-nowrap cursor-pointer"
+            >
+              <span className="font-space font-bold text-xs tracking-wider">
+                HISTORIAL CORTO
+              </span>
+              <span className="material-symbols-outlined text-[18px]">
+                history
               </span>
             </button>
           </div>
@@ -396,7 +471,11 @@ function QuickAddFab({
                   ? "QUICK-ADD · NUEVO INGRESO"
                   : mode === "mission"
                   ? "QUICK-ADD · COMPLETAR MISIÓN"
-                  : "QUICK-ADD · ENTRENAR AHORA"}
+                  : mode === "training"
+                  ? "QUICK-ADD · ENTRENAR AHORA"
+                  : mode === "backpack"
+                  ? "QUICK-ADD · MOCHILA"
+                  : "QUICK-ADD · HISTORIAL CORTO"}
               </h3>
               <button
                 type="button"
@@ -649,6 +728,182 @@ function QuickAddFab({
                   </span>
                   <span>EMPEZAR EN ARENA</span>
                 </button>
+              </div>
+            )}
+
+            {mode === "backpack" && (
+              <div className="flex flex-col gap-3">
+                {backpackItems.length === 0 ? (
+                  <div className="bg-surface-container border border-outline-variant/40 p-4 text-center space-y-3">
+                    <p className="font-space text-xs text-on-surface-variant">
+                      Tu mochila diaria está vacía. Marcá ítems como &ldquo;Mochila&rdquo; desde Inventario.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        closeModal();
+                        navigateTo("inventario");
+                      }}
+                      className="min-h-[40px] px-4 py-2 bg-secondary text-on-secondary font-space font-bold text-xs tracking-wider cursor-pointer"
+                    >
+                      IR A INVENTARIO
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <ul className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                      {backpackItems.map((item) => {
+                        const isBusy = usingItemId === item.id;
+                        const isCritical = item.durability <= 30;
+                        const barColor =
+                          item.durability > 70
+                            ? "bg-secondary"
+                            : item.durability > 30
+                            ? "bg-primary"
+                            : "bg-error";
+                        return (
+                          <li
+                            key={item.id}
+                            className="bg-surface-container border border-outline-variant/50 p-2.5 flex items-center justify-between gap-2.5"
+                          >
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="font-space font-bold text-xs text-on-surface truncate">
+                                  {item.name}
+                                </span>
+                                <span
+                                  className={`font-space font-bold text-[10px] tabular-nums shrink-0 ${
+                                    isCritical ? "text-error" : "text-primary"
+                                  }`}
+                                >
+                                  {item.durability}%
+                                </span>
+                              </div>
+                              <div className="w-full h-1.5 bg-surface-container-lowest border border-outline-variant/40 overflow-hidden">
+                                <div
+                                  className={`h-full transition-all ${barColor}`}
+                                  style={{ width: `${item.durability}%` }}
+                                />
+                              </div>
+                              <p className="font-geist text-[11px] text-on-surface-variant truncate">
+                                {item.location} · Usos: {item.uses_count}
+                              </p>
+                            </div>
+
+                            <button
+                              type="button"
+                              disabled={isBusy || item.durability === 0}
+                              onClick={() => {
+                                void handleQuickUseBackpackItem(item.id);
+                              }}
+                              className="min-h-[40px] px-3 py-1.5 bg-surface-container-lowest border border-secondary/70 text-secondary hover:bg-secondary hover:text-on-secondary disabled:opacity-40 font-space font-bold text-[10px] tracking-wider whitespace-nowrap shrink-0 cursor-pointer"
+                            >
+                              {isBusy ? "..." : "USAR (-10%)"}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        closeModal();
+                        navigateTo("inventario");
+                      }}
+                      className="min-h-[40px] w-full py-2 bg-surface-container border border-outline-variant/60 text-secondary hover:border-secondary font-space font-bold text-[11px] tracking-wider cursor-pointer"
+                    >
+                      VER INVENTARIO COMPLETO →
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+
+            {mode === "history" && (
+              <div className="flex flex-col gap-3">
+                {recentTransactions.length === 0 ? (
+                  <div className="bg-surface-container border border-outline-variant/40 p-4 text-center space-y-3">
+                    <p className="font-space text-xs text-on-surface-variant">
+                      Todavía no hay movimientos registrados.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        closeModal();
+                        navigateTo("contable");
+                      }}
+                      className="min-h-[40px] px-4 py-2 bg-secondary text-on-secondary font-space font-bold text-xs tracking-wider cursor-pointer"
+                    >
+                      IR A CONTABLE
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <ul className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                      {recentTransactions.map((tx) => {
+                        const chestName =
+                          chests.find((c) => c.id === tx.chest_id)?.name ??
+                          "Sin cofre";
+                        const isIncome = tx.type === "income";
+                        return (
+                          <li
+                            key={tx.id}
+                            className="bg-surface-container border border-outline-variant/50 p-2.5 flex items-center justify-between gap-2.5"
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5 text-[10px] font-space">
+                                <span
+                                  className={`font-bold ${
+                                    isIncome ? "text-secondary" : "text-error"
+                                  }`}
+                                >
+                                  {isIncome ? "INGRESO" : "GASTO"}
+                                </span>
+                                <span aria-hidden="true" className="text-outline-variant">
+                                  ·
+                                </span>
+                                <span className="text-on-surface-variant tabular-nums">
+                                  {tx.date}
+                                </span>
+                                <span aria-hidden="true" className="text-outline-variant">
+                                  ·
+                                </span>
+                                <span className="text-outline truncate">
+                                  {chestName}
+                                </span>
+                              </div>
+                              <p className="font-geist text-xs text-on-surface truncate mt-0.5">
+                                {tx.description}
+                              </p>
+                            </div>
+
+                            <span
+                              className={`font-space font-bold text-xs tabular-nums shrink-0 ${
+                                isIncome ? "text-secondary" : "text-error"
+                              }`}
+                            >
+                              {isIncome ? "+" : "-"}$
+                              {tx.amount.toLocaleString("en-US", {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2,
+                              })}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        closeModal();
+                        navigateTo("contable");
+                      }}
+                      className="min-h-[40px] w-full py-2 bg-primary text-on-primary font-space font-bold text-xs tracking-wider hover:brightness-110 cursor-pointer"
+                    >
+                      VER TODO EN CONTABLE →
+                    </button>
+                  </>
+                )}
               </div>
             )}
           </div>

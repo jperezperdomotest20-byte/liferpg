@@ -16,7 +16,7 @@ function formatBuildTimestamp(iso: string): string {
 }
 
 function AppFooter({ reserveFabSpace = false }: { reserveFabSpace?: boolean }) {
-  const version = typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "1.1.0";
+  const version = typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "1.1.1";
   const buildTime =
     typeof __BUILD_TIME__ !== "undefined"
       ? formatBuildTimestamp(__BUILD_TIME__)

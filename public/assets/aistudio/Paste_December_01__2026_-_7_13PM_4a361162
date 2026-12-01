@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="es"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><title>LifeRPG Modo Aventura</title><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}.crt-lines{background:linear-gradient(rgba(18,16,16,0) 50%,rgba(0,0,0,0.25) 50%),linear-gradient(90deg,rgba(255,0,0,0.03),rgba(0,255,0,0.01),rgba(0,0,255,0.03));background-size:100% 4px,6px 100%;pointer-events:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"on-secondary-fixed":"#001f25","on-surface-variant":"#cfc6af","primary-fixed":"#ffe07c","on-secondary":"#00363e","on-primary":"#3b2f00","on-secondary-fixed-variant":"#004e5a","on-primary-container":"#655100","on-secondary-container":"#00515d","surface-bright":"#3c364a","surface-container-low":"#1e192b","on-background":"#e8def9","outline":"#98907b","secondary-fixed-dim":"#2fd9f4","error":"#ffb4ab","error-container":"#93000a","on-error":"#690005","primary":"#ffe285","inverse-on-surface":"#332d41","tertiary-fixed-dim":"#cebdff","on-tertiary-fixed-variant":"#4f319c","surface-tint":"#e7c446","primary-fixed-dim":"#e7c446","on-tertiary-fixed":"#21005e","inverse-primary":"#725c00","tertiary-fixed":"#e8ddff","on-tertiary-container":"#5b3fa9","surface-variant":"#383246","surface-container":"#221d30","on-primary-fixed-variant":"#564500","surface":"#151023","surface-container-highest":"#383246","secondary-container":"#00cbe6","background":"#151023","on-tertiary":"#381385","tertiary":"#e9dfff","surface-dim":"#151023","secondary":"#5de6ff","inverse-surface":"#e8def9","on-primary-fixed":"#231b00","tertiary-container":"#cfbeff","surface-container-high":"#2d273b","primary-container":"#e8c547","secondary-fixed":"#a2eeff","on-error-container":"#ffdad6","surface-container-lowest":"#100b1d","outline-variant":"#4c4635","on-surface":"#e8def9"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{"space-xs":"0.25rem","space-md":"1rem","space-lg":"1.5rem","gutter-desktop":"1.5rem","space-sm":"0.5rem","margin-desktop":"2rem","space-xl":"2.5rem","margin":"1rem","gutter":"1rem"},"fontFamily":{"label-lg":["Space Mono"],"headline-xl-mobile":["Space Mono"],"label-sm":["Space Mono"],"label-md":["Space Mono"],"headline-md":["Space Mono"],"body-lg":["Geist"],"headline-xl":["Space Mono"],"body-sm":["Geist"],"body-md":["Geist"],"headline-lg-mobile":["Space Mono"],"headline-lg":["Space Mono"]},"fontSize":{"label-lg":["14px",{"lineHeight":"18px","letterSpacing":"0.05em","fontWeight":"700"}],"headline-xl-mobile":["24px",{"lineHeight":"32px","letterSpacing":"-0.01em","fontWeight":"700"}],"label-sm":["10px",{"lineHeight":"14px","letterSpacing":"0.1em","fontWeight":"700"}],"label-md":["12px",{"lineHeight":"16px","letterSpacing":"0.08em","fontWeight":"700"}],"headline-md":["18px",{"lineHeight":"24px","fontWeight":"700"}],"body-lg":["16px",{"lineHeight":"24px","fontWeight":"400"}],"headline-xl":["32px",{"lineHeight":"40px","letterSpacing":"-0.02em","fontWeight":"700"}],"body-sm":["12px",{"lineHeight":"16px","fontWeight":"400"}],"body-md":["14px",{"lineHeight":"20px","fontWeight":"400"}],"headline-lg-mobile":["20px",{"lineHeight":"28px","fontWeight":"700"}],"headline-lg":["24px",{"lineHeight":"32px","fontWeight":"700"}]}}}};</script></head><body class="bg-surface-container-lowest font-body-md text-body-md text-on-surface min-h-screen relative selection:bg-primary selection:text-on-primary"><div class="fixed inset-0 crt-lines z-50 pointer-events-none"></div><header class="fixed top-0 w-full z-40 bg-surface-container-lowest/90 backdrop-blur-md border-b border-outline-variant"><div class="h-16 w-full px-space-md lg:px-space-lg flex items-center justify-between"><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-sm"><div class="w-5 h-5 flex items-center justify-center"><svg class="w-5 h-5 text-error fill-current drop-shadow-[0_0_6px_rgba(244,63,94,0.7)]" viewbox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path></svg></div><span class="font-headline-md text-headline-md tracking-wider text-primary uppercase">LIFERPG</span></div><div class="h-5 w-[1px] bg-outline-variant hidden sm:block"></div><div class="hidden sm:flex items-center gap-space-md font-label-md text-label-md"><div class="flex items-center gap-space-xs"><span class="text-outline font-label-sm text-label-sm uppercase">NIVEL</span><span class="text-secondary font-bold">LV 7</span></div><div class="flex items-center gap-space-xs"><span class="text-outline font-label-sm text-label-sm uppercase">EXP</span><span class="text-on-surface-variant font-bold">340/500</span></div><div class="flex items-center gap-space-xs"><span class="text-outline font-label-sm text-label-sm uppercase">ORO</span><span class="text-primary font-bold">1,280 G</span></div><div class="flex items-center gap-space-xs"><span class="text-outline font-label-sm text-label-sm uppercase">RACHA</span><span class="text-tertiary font-bold">12D</span></div></div></div><div class="flex-1"></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs text-secondary font-label-sm text-label-sm"><span class="inline-block w-2 h-2 bg-secondary animate-pulse"></span><span class="material-symbols-outlined text-[16px]">cloud_done</span><span class="hidden md:inline tracking-wider">EN LÍNEA</span></div><nav data-active-classes="bg-surface-variant text-on-surface font-bold"><a class="px-space-md py-1.5 bg-surface-container border border-outline-variant text-on-surface font-label-sm text-label-sm tracking-wider uppercase hover:bg-surface-bright hover:border-primary transition-all duration-75 block" data-path="sistema" href="#">SISTEMA</a></nav><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="w-full pt-16 bg-surface-container-lowest min-h-[calc(100vh-48px)]"><div class="max-w-[1200px] mx-auto px-space-md lg:px-space-lg py-space-lg"><div class="flex flex-col w-full">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg w-full">
+<!-- ========================================== -->
+<!-- COLUMNA IZQUIERDA (~62% = 7 cols en 12-col) -->
+<!-- ========================================== -->
+<section class="lg:col-span-7 flex flex-col gap-space-md">
+<!-- Strip de Control Superior -->
+<div class="flex flex-wrap items-center justify-between gap-space-sm bg-surface-container-low p-space-sm shadow-md">
+<div class="flex items-center gap-space-xs bg-surface-container px-space-sm py-1">
+<span class="material-symbols-outlined text-secondary text-[18px]">near_me</span>
+<span class="font-label-sm text-label-sm text-secondary uppercase tracking-widest">
+            UBICACIÓN ACTUAL: <span class="text-primary font-bold">GIMNASIO DEL HIERRO</span>
+</span>
+</div>
+<div class="flex items-center gap-space-xs flex-wrap">
+<button class="group flex items-center gap-1.5 px-space-sm py-1 bg-surface-container hover:bg-surface-variant transition-colors text-primary font-label-sm text-label-sm uppercase tracking-wider shadow-sm" type="button">
+<span class="w-1.5 h-1.5 bg-primary group-hover:scale-125 transition-transform"></span>
+<span class="material-symbols-outlined text-[15px]">swords</span>
+<span>TABLÓN DEL GREMIO (3)</span>
+</button>
+<button class="group flex items-center gap-1.5 px-space-sm py-1 bg-surface-container hover:bg-surface-variant transition-colors text-secondary font-label-sm text-label-sm uppercase tracking-wider shadow-sm" type="button">
+<span class="material-symbols-outlined text-[15px]">menu_book</span>
+<span>BITÁCORA</span>
+</button>
+<button class="flex items-center gap-1 px-space-sm py-1 bg-surface hover:bg-surface-container transition-colors text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider shadow-sm" type="button">
+<span class="material-symbols-outlined text-[15px]">add_location_alt</span>
+<span>+ LOCALIDAD</span>
+</button>
+</div>
+</div>
+<!-- VISOR ISOMÉTRICO 8x8 (Map Viewport) -->
+<div class="relative w-full h-[520px] bg-surface-container-lowest overflow-hidden shadow-2xl flex flex-col justify-between">
+<!-- CRT Scanline sutil & Grid de fondo -->
+<div class="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(93,230,255,0.06)_0%,transparent_70%)] pointer-events-none"></div>
+<!-- HUD Superior Interno del Mapa -->
+<div class="relative z-20 flex items-center justify-between p-space-md bg-gradient-to-b from-surface-container-lowest via-surface-container-lowest/80 to-transparent">
+<div class="flex items-center gap-2">
+<span class="inline-block w-2 h-2 bg-secondary animate-ping"></span>
+<span class="font-label-sm text-label-sm text-secondary tracking-widest uppercase">
+              [SECTOR: DISTRITO OBSIDIANA — COORD 8x8]
+            </span>
+</div>
+<div class="flex items-center gap-1 font-label-sm text-label-sm">
+<span class="px-2 py-0.5 bg-surface-container text-primary font-bold">2.5D ISOMÉTRICO</span>
+<button class="px-2 py-0.5 bg-surface-container text-outline hover:text-on-surface transition-colors flex items-center gap-1" type="button">
+<span class="material-symbols-outlined text-[14px]">refresh</span>
+              RESET
+            </button>
+</div>
+</div>
+<!-- Canvas Isométrico SVG / CSS -->
+<div class="relative flex-1 w-full flex items-center justify-center overflow-hidden">
+<div class="relative w-[540px] h-[340px] flex items-center justify-center transform scale-90 sm:scale-100 transition-transform duration-300">
+<svg class="w-full h-full" fill="none" viewbox="0 0 600 380" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<!-- Filtros de Brillo HD-2D -->
+<filter height="140%" id="cyanGlow" width="140%" x="-20%" y="-20%">
+<fedropshadow dx="0" dy="0" flood-color="#5de6ff" flood-opacity="0.7" stddeviation="4"></fedropshadow>
+</filter>
+<filter height="140%" id="goldGlow" width="140%" x="-20%" y="-20%">
+<fedropshadow dx="0" dy="0" flood-color="#ffe285" flood-opacity="0.8" stddeviation="5"></fedropshadow>
+</filter>
+<lineargradient id="tileGradient" x1="0%" x2="100%" y1="0%" y2="100%">
+<stop offset="0%" stop-color="#2d273b"></stop>
+<stop offset="100%" stop-color="#1b1626"></stop>
+</lineargradient>
+<lineargradient id="activeTileGrad" x1="0%" x2="100%" y1="0%" y2="100%">
+<stop offset="0%" stop-color="#00515d"></stop>
+<stop offset="100%" stop-color="#00272e"></stop>
+</lineargradient>
+</defs>
+<!-- Rejilla Isométrica 8x8 de baldosas de diamante (rombos) -->
+<!-- Origen de proyección: Cx = 300, Cy = 60, dX = 32, dY = 16 -->
+<g id="isometric-grid">
+<!-- Fila 0 -->
+<polygon fill="url(#tileGradient)" points="300,60 332,76 300,92 268,76" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="332,76 364,92 332,108 300,92" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="364,92 396,108 364,124 332,108" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="396,108 428,124 396,140 364,124" stroke="#383246" stroke-width="1"></polygon>
+<!-- [0, 4] TILE HOGAR -->
+<polygon fill="#2d2238" filter="url(#goldGlow)" points="428,124 460,140 428,156 396,140" stroke="#ffe285" stroke-width="1.5"></polygon>
+<polygon fill="url(#tileGradient)" points="460,140 492,156 460,172 428,156" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="492,156 524,172 492,188 460,172" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="524,172 556,188 524,204 492,188" stroke="#383246" stroke-width="1"></polygon>
+<!-- Fila 1 -->
+<polygon fill="url(#tileGradient)" points="268,76 300,92 268,108 236,92" stroke="#383246" stroke-width="1"></polygon>
+<!-- [1, 1] TILE CAFETERÍA -->
+<polygon fill="#291e30" points="300,92 332,108 300,124 268,108" stroke="#cebdff" stroke-width="1.2"></polygon>
+<polygon fill="url(#tileGradient)" points="332,108 364,124 332,140 300,124" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="364,124 396,140 364,156 332,140" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="396,140 428,156 396,172 364,156" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="428,156 460,172 428,188 396,172" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="460,172 492,188 460,204 428,188" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="492,188 524,204 492,220 460,204" stroke="#383246" stroke-width="1"></polygon>
+<!-- Fila 2 -->
+<polygon fill="url(#tileGradient)" points="236,92 268,108 236,124 204,108" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="268,108 300,124 268,140 236,124" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="300,124 332,140 300,156 268,140" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="332,140 364,156 332,172 300,156" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="364,156 396,172 364,188 332,172" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="396,172 428,188 396,204 364,188" stroke="#383246" stroke-width="1"></polygon>
+<!-- [2, 6] TILE PARQUE -->
+<polygon fill="#1b2a26" points="428,188 460,204 428,220 396,204" stroke="#2fd9f4" stroke-width="1.2"></polygon>
+<polygon fill="url(#tileGradient)" points="460,204 492,220 460,236 428,220" stroke="#383246" stroke-width="1"></polygon>
+<!-- Fila 3 -->
+<polygon fill="url(#tileGradient)" points="204,108 236,124 204,140 172,124" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="236,124 268,140 236,156 204,140" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="268,140 300,156 268,172 236,156" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="300,156 332,172 300,188 268,172" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="332,172 364,188 332,204 300,188" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="364,188 396,204 364,220 332,204" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="396,204 428,220 396,236 364,220" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="428,220 460,236 428,252 396,236" stroke="#383246" stroke-width="1"></polygon>
+<!-- Fila 4 -->
+<polygon fill="url(#tileGradient)" points="172,124 204,140 172,156 140,140" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="204,140 236,156 204,172 172,156" stroke="#383246" stroke-width="1"></polygon>
+<!-- [4, 2] GIMNASIO DEL HIERRO (ACTUAL - ILUMINADO) -->
+<polygon fill="url(#activeTileGrad)" filter="url(#cyanGlow)" points="236,156 268,172 236,188 204,172" stroke="#5de6ff" stroke-width="2"></polygon>
+<polygon fill="url(#tileGradient)" points="268,172 300,188 268,204 236,188" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="300,188 332,204 300,220 268,204" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="332,204 364,220 332,236 300,220" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="364,220 396,236 364,252 332,236" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="396,236 428,252 396,268 364,252" stroke="#383246" stroke-width="1"></polygon>
+<!-- Fila 5 -->
+<polygon fill="url(#tileGradient)" points="140,140 172,156 140,172 108,156" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="172,156 204,172 172,188 140,172" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="204,172 236,188 204,204 172,188" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="236,188 268,204 236,220 204,204" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="268,204 300,220 268,236 236,220" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="300,220 332,236 300,252 268,236" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="332,236 364,252 332,268 300,252" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="364,252 396,268 364,284 332,268" stroke="#383246" stroke-width="1"></polygon>
+<!-- Fila 6 -->
+<polygon fill="url(#tileGradient)" points="108,156 140,172 108,188 76,172" stroke="#383246" stroke-width="1"></polygon>
+<!-- [6, 1] TILE OFICINA CENTRAL -->
+<polygon fill="#211d33" points="140,172 172,188 140,204 108,188" stroke="#a2eeff" stroke-width="1.2"></polygon>
+<polygon fill="url(#tileGradient)" points="172,188 204,204 172,220 140,204" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="204,204 236,220 204,236 172,220" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="236,220 268,236 236,252 204,236" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="268,236 300,252 268,268 236,252" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="300,252 332,268 300,284 268,268" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="332,268 364,284 332,300 300,284" stroke="#383246" stroke-width="1"></polygon>
+<!-- Fila 7 -->
+<polygon fill="url(#tileGradient)" points="76,172 108,188 76,204 44,188" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="108,188 140,204 108,220 76,204" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="140,204 172,220 140,236 108,220" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="172,220 204,236 172,252 140,236" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="204,236 236,252 204,268 172,252" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="236,252 268,268 236,284 204,268" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="268,268 300,284 268,300 236,284" stroke="#383246" stroke-width="1"></polygon>
+<polygon fill="url(#tileGradient)" points="300,284 332,300 300,316 268,300" stroke="#383246" stroke-width="1"></polygon>
+</g>
+<!-- Trayectoria de desplazamiento conectada (Cyan Dotted Line) Hogar -> Parque -> Gimnasio -->
+<path d="M428 140 L428 204 L236 172" filter="url(#cyanGlow)" opacity="0.8" stroke="#5de6ff" stroke-dasharray="4 4" stroke-linecap="square" stroke-width="2"></path>
+<!-- SPRITE 1: [0, 4] HOGAR / REFUGIO -->
+<g class="cursor-pointer group" id="loc-hogar">
+<rect fill="#221d30" height="20" stroke="#ffe285" stroke-width="1.5" width="24" x="416" y="112"></rect>
+<polygon fill="#ffe285" points="414,112 428,96 442,112"></polygon>
+<rect fill="#100b1d" height="10" width="8" x="424" y="122"></rect>
+<rect fill="#ffe07c" height="6" width="4" x="426" y="124"></rect>
+<!-- Etiqueta Pixel Hogar -->
+<rect fill="#100b1d" height="14" stroke="#ffe285" stroke-width="1" width="40" x="408" y="80"></rect>
+<text fill="#ffe285" font-family="'Space Mono', monospace" font-size="8" font-weight="700" text-anchor="middle" x="428" y="90">HOGAR</text>
+</g>
+<!-- SPRITE 2: [1, 1] CAFETERÍA DEL VALLE -->
+<g class="cursor-pointer" id="loc-cafe">
+<rect fill="#221d30" height="16" stroke="#cebdff" stroke-width="1.5" width="20" x="290" y="86"></rect>
+<path d="M310 90 H314 V98 H310" fill="none" stroke="#cebdff" stroke-width="1.5"></path>
+<!-- Humo pixelado -->
+<path d="M296 82 Q298 78 296 74 M302 82 Q304 78 302 74" stroke="#e9dfff" stroke-linecap="round" stroke-width="1.5"></path>
+<!-- Etiqueta -->
+<rect fill="#100b1d" height="14" stroke="#cebdff" stroke-width="1" width="36" x="282" y="62"></rect>
+<text fill="#cebdff" font-family="'Space Mono', monospace" font-size="8" font-weight="700" text-anchor="middle" x="300" y="72">CAFÉ</text>
+</g>
+<!-- SPRITE 3: [2, 6] PARQUE DE BRUMA -->
+<g class="cursor-pointer" id="loc-parque">
+<!-- Pinos de 8 bits -->
+<polygon fill="#2fd9f4" opacity="0.9" points="428,172 420,188 436,188"></polygon>
+<polygon fill="#5de6ff" points="428,162 422,176 434,176"></polygon>
+<rect fill="#100b1d" height="6" width="4" x="426" y="188"></rect>
+<!-- Etiqueta -->
+<rect fill="#100b1d" height="14" stroke="#2fd9f4" stroke-width="1" width="44" x="406" y="146"></rect>
+<text fill="#2fd9f4" font-family="'Space Mono', monospace" font-size="8" font-weight="700" text-anchor="middle" x="428" y="156">PARQUE</text>
+</g>
+<!-- SPRITE 4: [6, 1] OFICINA CENTRAL -->
+<g class="cursor-pointer" id="loc-oficina">
+<rect fill="#1e192b" height="30" stroke="#a2eeff" stroke-width="1.5" width="20" x="130" y="150"></rect>
+<rect fill="#5de6ff" height="3" width="3" x="134" y="154"></rect>
+<rect fill="#5de6ff" height="3" width="3" x="143" y="154"></rect>
+<rect fill="#ffe285" height="3" width="3" x="134" y="162"></rect>
+<rect fill="#5de6ff" height="3" width="3" x="143" y="162"></rect>
+<rect fill="#5de6ff" height="3" width="3" x="134" y="170"></rect>
+<rect fill="#5de6ff" height="3" width="3" x="143" y="170"></rect>
+<!-- Etiqueta -->
+<rect fill="#100b1d" height="14" stroke="#a2eeff" stroke-width="1" width="48" x="116" y="132"></rect>
+<text fill="#a2eeff" font-family="'Space Mono', monospace" font-size="8" font-weight="700" text-anchor="middle" x="140" y="142">OFICINA</text>
+</g>
+<!-- SPRITE 5: [4, 2] GIMNASIO DEL HIERRO (COLISEO / MANCUERNA) -->
+<g id="loc-gimnasio">
+<rect fill="#151023" filter="url(#cyanGlow)" height="26" stroke="#5de6ff" stroke-width="2" width="32" x="220" y="134"></rect>
+<!-- Columnas y frontispicio coliseo -->
+<polygon fill="#ffe285" points="218,134 236,122 254,134"></polygon>
+<line stroke="#5de6ff" stroke-width="2" x1="226" x2="226" y1="134" y2="160"></line>
+<line stroke="#5de6ff" stroke-width="2" x1="246" x2="246" y1="134" y2="160"></line>
+<!-- Barra de pesas pixelada en el centro -->
+<rect fill="#ffe285" height="2" width="10" x="231" y="145"></rect>
+<rect fill="#ffe285" height="8" width="2" x="229" y="142"></rect>
+<rect fill="#ffe285" height="8" width="2" x="241" y="142"></rect>
+<!-- Etiqueta Actual -->
+<rect fill="#100b1d" height="15" stroke="#5de6ff" stroke-width="1.5" width="84" x="194" y="104"></rect>
+<text fill="#5de6ff" font-family="'Space Mono', monospace" font-size="8" font-weight="700" text-anchor="middle" x="236" y="115">GIMNASIO [ACTUAL]</text>
+</g>
+<!-- HÉROE AVENTURERO PIXEL ART (En posición [4, 2]) -->
+<g id="hero-sprite" transform="translate(236, 172)">
+<!-- Aura Dorada Pulsante -->
+<circle cx="0" cy="0" fill="none" opacity="0.6" r="16" stroke="#ffe285" stroke-width="1.5">
+<animate attributename="r" dur="2s" repeatcount="indefinite" values="12;18;12"></animate>
+<animate attributename="opacity" dur="2s" repeatcount="indefinite" values="0.8;0.2;0.8"></animate>
+</circle>
+<!-- Sombra pixelada -->
+<ellipse cx="0" cy="2" fill="#000000" opacity="0.6" rx="10" ry="4"></ellipse>
+<!-- Capa Roja de Alma (Undertale Soul vibe) -->
+<path d="M-6 -10 L-10 -2 L-6 2 L-2 -2 Z" fill="#ffb4ab"></path>
+<!-- Cuerpo / Armadura -->
+<rect fill="#ffe285" height="10" width="8" x="-4" y="-12"></rect>
+<!-- Cabeza / Yelmo con visor cyan -->
+<rect fill="#e8def9" height="6" width="6" x="-3" y="-18"></rect>
+<rect fill="#5de6ff" height="2" width="3" x="-1" y="-16"></rect>
+<!-- Espada en la espalda -->
+<line stroke="#e8def9" stroke-width="1.5" x1="4" x2="8" y1="-18" y2="-4"></line>
+<!-- Tag flotante LV 7 -->
+<rect fill="#100b1d" height="10" stroke="#ffe285" stroke-width="1" width="28" x="-14" y="-30"></rect>
+<text fill="#ffe285" font-family="'Space Mono', monospace" font-size="7" font-weight="700" text-anchor="middle" x="0" y="-22">LV 7</text>
+</g>
+</svg>
+</div>
+</div>
+<!-- Barra de Estado Inferior del Mapa -->
+<div class="relative z-20 flex items-center justify-between px-space-md py-space-sm bg-surface-container-low">
+<div class="flex items-center gap-space-sm">
+<span class="w-2 h-2 bg-secondary animate-pulse"></span>
+<span class="font-label-sm text-label-sm text-on-surface tracking-wider uppercase">
+              ZONA SEGURA · BONIFICACIÓN DE RESISTENCIA <span class="text-secondary font-bold">+15% ACTIVA</span>
+</span>
+</div>
+<div class="hidden sm:flex items-center gap-2 font-label-sm text-label-sm text-outline">
+<span>GRID: 8X8</span>
+<span>CLIMA: BRUMA PURPURA</span>
+</div>
+</div>
+</div>
+</section>
+<!-- ========================================== -->
+<!-- COLUMNA DERECHA (~38% = 5 cols en 12-col) -->
+<!-- ========================================== -->
+<aside class="lg:col-span-5 flex flex-col gap-space-md">
+<!-- TARJETA 1: INSPECTOR DE UBICACIÓN SELECCIONADA -->
+<div class="bg-surface-container-low p-space-md shadow-lg relative flex flex-col gap-space-sm">
+<!-- Badge de encabezado -->
+<div class="flex items-center justify-between pb-space-xs">
+<span class="px-2 py-0.5 bg-primary text-on-primary font-label-sm text-label-sm uppercase tracking-wider font-bold">
+            INSPECTOR DE MAPA
+          </span>
+<span class="font-label-sm text-label-sm text-primary font-bold tracking-widest">[4, 2] · 18 VISITAS</span>
+</div>
+<!-- Fila de Sprite y Título -->
+<div class="flex items-start gap-space-md pt-space-xs">
+<!-- Frame 64x64 Retro Pixel -->
+<div class="w-16 h-16 bg-surface-container-lowest flex items-center justify-center flex-shrink-0 shadow-inner">
+<div class="relative w-12 h-12 flex items-center justify-center">
+<svg class="w-10 h-10 text-secondary" fill="currentColor" viewbox="0 0 24 24">
+<path d="M20.57 14.86L22 13.43L20.57 12L17 15.57L8.43 7L12 3.43L10.57 2L9.14 3.43L7.71 2L5.57 4.14L4.14 2.71L2.71 4.14L4.14 5.57L2 7.71L3.43 9.14L2 10.57L3.43 12L7 8.43L15.57 17L12 20.57L13.43 22L14.86 20.57L16.29 22L18.43 19.86L19.86 21.29L21.29 19.86L19.86 18.43L22 16.29L20.57 14.86Z"></path>
+</svg>
+<div class="absolute -top-1 -right-1 w-2.5 h-2.5 bg-primary"></div>
+</div>
+</div>
+<div class="flex flex-col">
+<h2 class="font-headline-md text-headline-md text-primary tracking-wide leading-tight">
+              GIMNASIO DEL HIERRO
+            </h2>
+<div class="flex items-center gap-2 mt-1">
+<span class="px-1.5 py-0.2 bg-surface-variant text-secondary font-label-sm text-label-sm">
+                ZONA DE FUERZA
+              </span>
+<span class="text-outline font-label-sm text-label-sm tracking-wider">EXP x1.5</span>
+</div>
+</div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+          Forja de disciplina y sobrecarga progresiva. El equipamiento pesado otorga bonificación de EXP al completar rutinas de combate y registro de volumen de carga.
+        </p>
+<!-- Botones de Acción -->
+<div class="flex flex-col gap-space-xs mt-space-xs">
+<button class="group relative w-full h-11 bg-primary text-on-primary font-label-md text-label-md uppercase tracking-wider flex items-center justify-center gap-2 shadow-md hover:bg-primary-fixed transition-all" type="button">
+<span class="w-3 h-3 text-error fill-current inline-block transform group-hover:scale-125 transition-transform">
+<svg class="w-3 h-3 fill-current" viewbox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path></svg>
+</span>
+<span>EXPLORAR / ENTRENAR</span>
+</button>
+<button class="w-full py-2 bg-surface-container hover:bg-surface-variant text-on-surface font-label-sm text-label-sm uppercase tracking-wider text-center transition-colors" type="button">
+            ESTABLECER COMO DESTINO RÁPIDO
+          </button>
+</div>
+</div>
+<!-- TARJETA 2: VITALIDAD SEMANAL Y GREMIO -->
+<div class="bg-surface-container-low p-space-md shadow-md flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface tracking-wider uppercase font-bold">
+            VITALIDAD SEMANAL
+          </span>
+<span class="font-label-md text-label-md text-secondary font-bold tracking-widest">
+            85 / 100 VIT
+          </span>
+</div>
+<!-- Segmented Retro Vitality Gauge (10 Blocks) -->
+<div class="grid grid-cols-10 gap-1 w-full py-1">
+<div class="h-3 bg-secondary"></div>
+<div class="h-3 bg-secondary"></div>
+<div class="h-3 bg-secondary"></div>
+<div class="h-3 bg-secondary"></div>
+<div class="h-3 bg-secondary"></div>
+<div class="h-3 bg-secondary"></div>
+<div class="h-3 bg-secondary"></div>
+<div class="h-3 bg-secondary"></div>
+<div class="h-3 bg-secondary-container opacity-40"></div>
+<div class="h-3 bg-surface-variant"></div>
+</div>
+<!-- Alert Box: Contrato Activo Rango C -->
+<div class="bg-surface-container-lowest p-space-sm mt-space-xs flex flex-col gap-1.5 shadow-sm">
+<div class="flex items-center justify-between">
+<span class="px-1.5 py-0.5 bg-secondary-fixed-dim/20 text-secondary font-label-sm text-label-sm uppercase tracking-wider font-bold">
+              CONTRATO ACTIVO · RANGO C
+            </span>
+<span class="material-symbols-outlined text-secondary text-[16px]">priority_high</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface">
+            Gólem de Hierro Frío (Hipertrofia A)
+          </h3>
+<div class="flex items-center justify-between font-label-sm text-label-sm text-outline pt-1">
+<span>COSTO: <span class="text-error font-bold">14 VIT</span></span>
+<span>RECOMPENSA: <span class="text-primary font-bold">+280 XP</span> / <span class="text-primary font-bold">+38 G</span></span>
+</div>
+<a class="mt-1 text-secondary hover:text-primary font-label-sm text-label-sm uppercase tracking-widest flex items-center justify-end gap-1 transition-colors" href="#">
+<span>VER DETALLES EN ARENA</span>
+<span>→</span>
+</a>
+</div>
+</div>
+<!-- TARJETA 3: DARK WORLD DIALOGUE BOX (Undertale Style) -->
+<div class="bg-surface-container-lowest p-space-md shadow-xl relative min-h-[140px] flex flex-col justify-between">
+<div class="font-label-sm text-label-sm text-on-surface leading-loose flex flex-col gap-2">
+<p class="flex items-start gap-2">
+<span class="text-primary select-none">*</span>
+<span>El aire frío del gimnasio huele a hierro y disciplina. Tus músculos recuerdan la última batalla.</span>
+</p>
+<p class="flex items-start gap-2">
+<span class="text-secondary select-none">*</span>
+<span>La voluntad forja lo que el cuerpo resiste con paciencia inquebrantable.</span>
+</p>
+</div>
+<!-- Blinking Prompt Indicator (▼) -->
+<div class="self-end flex items-center gap-2">
+<span class="font-label-sm text-label-sm text-outline uppercase tracking-wider">ESPACIO / ENTER</span>
+<span class="text-primary font-label-md text-label-md animate-bounce select-none">▼</span>
+</div>
+</div>
+</aside>
+</div>
+<!-- ========================================== -->
+<!-- FLOATING QUICK-ADD FAB & DRAWER COMANDOS   -->
+<!-- ========================================== -->
+<div class="fixed bottom-6 right-6 z-40 flex flex-col items-end gap-2">
+<!-- Quick-Menu Drawer Preview (Comandos Tácticos) -->
+<div class="bg-surface-container-low p-space-sm shadow-2xl flex flex-col gap-1 w-56 transform transition-all duration-150" id="quick-menu-drawer">
+<div class="px-2 py-1 bg-surface-container text-outline font-label-sm text-label-sm uppercase tracking-widest flex items-center justify-between mb-1">
+<span>ACCIONES RÁPIDAS</span>
+<span class="w-1.5 h-1.5 bg-primary"></span>
+</div>
+<div class="grid grid-cols-2 gap-1 font-label-sm text-label-sm">
+<button class="px-2 py-1.5 bg-surface text-left text-error hover:bg-surface-bright transition-colors uppercase tracking-wider font-bold" type="button">
+          [GASTO]
+        </button>
+<button class="px-2 py-1.5 bg-surface text-left text-primary hover:bg-surface-bright transition-colors uppercase tracking-wider font-bold" type="button">
+          [INGRESO]
+        </button>
+<button class="px-2 py-1.5 bg-surface text-left text-secondary hover:bg-surface-bright transition-colors uppercase tracking-wider font-bold" type="button">
+          [MISIÓN]
+        </button>
+<button class="px-2 py-1.5 bg-surface text-left text-tertiary hover:bg-surface-bright transition-colors uppercase tracking-wider font-bold" type="button">
+          [ENTRENAR]
+        </button>
+<button class="px-2 py-1.5 bg-surface text-left text-on-surface hover:bg-surface-bright transition-colors uppercase tracking-wider font-bold" type="button">
+          [MOCHILA 3]
+        </button>
+<button class="px-2 py-1.5 bg-surface text-left text-outline hover:bg-surface-bright transition-colors uppercase tracking-wider font-bold" type="button">
+          [HISTORIAL]
+        </button>
+</div>
+</div>
+<!-- Botón Cuadrado Primario FAB (56x56px, sharp 0px) -->
+<button class="w-14 h-14 bg-primary text-on-primary shadow-2xl flex items-center justify-center hover:bg-primary-fixed active:translate-x-0.5 active:translate-y-0.5 transition-all group" id="fab-button" title="Alternar Menú Rápido" type="button">
+<span class="material-symbols-outlined text-[32px] group-hover:rotate-45 transition-transform">add</span>
+</button>
+</div>
+<!-- Micro-interacción: Toggle Drawer con JS Vanilla -->
+<script>
+    (function() {
+      const fab = document.getElementById('fab-button');
+      const drawer = document.getElementById('quick-menu-drawer');
+      let isOpen = true;
+
+      if (fab && drawer) {
+        fab.addEventListener('click', () => {
+          isOpen = !isOpen;
+          if (isOpen) {
+            drawer.classList.remove('hidden', 'opacity-0', 'scale-95');
+            drawer.classList.add('flex', 'opacity-100', 'scale-100');
+          } else {
+            drawer.classList.add('hidden', 'opacity-0', 'scale-95');
+            drawer.classList.remove('flex', 'opacity-100', 'scale-100');
+          }
+        });
+      }
+    })();
+  </script>
+</div></div></main><footer class="w-full bg-surface-container-lowest border-t border-outline-variant py-space-sm relative z-30"><div class="max-w-[1200px] mx-auto px-space-md lg:px-space-lg flex items-center justify-between font-label-sm text-label-sm text-outline"><div class="tracking-widest uppercase">LifeRPG v1.1.1 · SERVIDOR: DARK WORLD [SUPABASE]</div><div class="flex items-center gap-space-md"><span class="hidden sm:inline">ESTADO: SINCRONIZADO</span><span>PING: 24MS</span></div></div></footer></body></html>

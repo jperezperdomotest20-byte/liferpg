@@ -11,7 +11,22 @@ export type TabId =
   | "tienda"
   | "perfil";
 
-export type NavRouteId = TabId;
+/**
+ * TODO (Nivel 2): Implementar vistas físicas navegables para los sitios del mundo
+ * (Hogar con Almacén, Banco, Mercado, Gremio, Gimnasio, Parque, Trabajo, Cafetería).
+ * En Nivel 1 estas rutas quedan reservadas sin pantalla propia (ver src/utils/worldSites.ts).
+ */
+export type ReservedWorldRouteId =
+  | "hogar"
+  | "banco"
+  | "mercado"
+  | "gremio"
+  | "gimnasio"
+  | "parque"
+  | "trabajo"
+  | "cafeteria";
+
+export type NavRouteId = TabId | ReservedWorldRouteId;
 
 export interface NavigationParams {
   routineId?: string;
@@ -42,6 +57,10 @@ export const VALID_TABS: readonly TabId[] = [
   "perfil",
 ] as const;
 
+export function isImplementedTab(route: NavRouteId): route is TabId {
+  return (VALID_TABS as readonly string[]).includes(route);
+}
+
 export const LAST_TAB_STORAGE_KEY = "liferpg_active_tab_v1";
 
 export function loadPersistedTab(): TabId {
@@ -56,7 +75,7 @@ export function loadPersistedTab(): TabId {
   return "hoy";
 }
 
-export function savePersistedTab(tab: NavRouteId): void {
+export function savePersistedTab(tab: TabId): void {
   try {
     localStorage.setItem(LAST_TAB_STORAGE_KEY, tab);
   } catch {

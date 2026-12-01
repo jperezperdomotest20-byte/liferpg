@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigation } from "../context/navigationStore";
 import { useRegisterModalOverlay } from "../context/uiOverlayStore";
+import type { UsageMode } from "../context/usageModeStore";
 import { useWorldContext } from "../context/worldLogStore";
 import type {
   CombatViewModel,
@@ -30,6 +31,7 @@ import {
   buildTravelLogInput,
 } from "../utils/worldLog";
 import { getLocationVoiceLines } from "../utils/worldVoice";
+import { WORLD_SITES_CATALOG } from "../utils/worldSites";
 import GuildBoardModal from "./GuildBoardModal";
 import WorldDialogueBox from "./WorldDialogueBox";
 import WorldLogModal from "./WorldLogModal";
@@ -37,6 +39,7 @@ import WorldMap from "./WorldMap";
 
 interface MapaViewProps {
   userId: string;
+  usageMode?: UsageMode;
   guildMissionsLoading: boolean;
   availableGuildMissions: readonly GuildMissionRecord[];
   acceptedGuildMissions: readonly GuildMissionRecord[];
@@ -67,6 +70,7 @@ function prefersReducedMotion(): boolean {
 
 function MapaView({
   userId,
+  usageMode = "gestion",
   guildMissionsLoading,
   availableGuildMissions,
   acceptedGuildMissions,
@@ -126,6 +130,8 @@ function MapaView({
   );
   const [creatingOnboarding, setCreatingOnboarding] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [inlineVoiceIndex, setInlineVoiceIndex] = useState(0);
+  const [abandoningContract, setAbandoningContract] = useState(false);
 
   useRegisterModalOverlay(formState !== null);
 
@@ -382,54 +388,124 @@ function MapaView({
     ? LOCATION_TYPE_SPECS[effectiveSelectedLocation.location_type]
     : null;
 
+  const voiceSourceLocation = effectiveSelectedLocation ?? activeLocation;
+  const inlineVoiceLines = voiceSourceLocation
+    ? getLocationVoiceLines({
+        name: voiceSourceLocation.name,
+        locationType: voiceSourceLocation.location_type,
+        trigger: "inspect",
+        visitsCount: voiceSourceLocation.visits_count,
+      })
+    : [
+        "* El mapa aguarda tu primera coordenada. Elegí una loseta o anclá un lugar real.",
+        "* Cada viaje actualiza tu contexto de entreno, misiones y bitácora del mundo.",
+      ];
+  const activeVoiceLine =
+    inlineVoiceLines[inlineVoiceIndex % inlineVoiceLines.length] ??
+    inlineVoiceLines[0];
+
+  const vitalityRatio =
+    vitalitySummary.maxVitality > 0
+      ? Math.max(
+          0,
+          Math.min(1, vitalitySummary.currentVitality / vitalitySummary.maxVitality)
+        )
+      : 0;
+  const filledVitalityBlocks = Math.round(vitalityRatio * 10);
+  const hasStagedEncounter =
+    preparedCombatSummary !== null && preparedCombatSummary.status !== "resolved";
+
+  async function handleAbandonFromCard() {
+    if (abandoningContract) return;
+    setAbandoningContract(true);
+    await onAbandonStagedEncounter();
+    setAbandoningContract(false);
+  }
+
   return (
-    <div className="flex flex-col gap-5">
-      {/* Top Banner */}
-      <section className="bg-surface-container-lowest border border-outline-variant/60 p-4 lg:p-5 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-primary text-[20px]">
-              map
+    <div className="flex flex-col gap-4 sm:gap-5">
+      {/* Control Strip (Desktop single bar + Mobile 2-col ergonomics) */}
+      <section className="bg-surface-container-low border border-outline-variant/60 p-3 sm:p-4 shadow-xl flex flex-col gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="material-symbols-outlined text-secondary text-[19px] shrink-0">
+              near_me
             </span>
-            <h2 className="font-space font-bold text-base sm:text-lg text-primary tracking-wide">
-              MAPA VIVO DEL MUNDO
-            </h2>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-space font-bold text-sm sm:text-base text-primary tracking-wide">
+                  {usageMode === "aventura"
+                    ? "MAPA DE AVENTURA"
+                    : "MAPA VIVO DEL MUNDO"}
+                </h2>
+                {activeLocation && (
+                  <span className="font-space font-bold text-[10px] tracking-widest text-secondary">
+                    · {activeLocation.name.toUpperCase()}
+                  </span>
+                )}
+              </div>
+              <p className="font-geist text-xs text-on-surface-variant truncate mt-0.5">
+                {activeLocation
+                  ? `Posición actual en ${activeLocation.name} (${LOCATION_TYPE_SPECS[activeLocation.location_type].label}).`
+                  : "Creá tus localidades reales para adaptar misiones, entreno y bitácora."}
+              </p>
+            </div>
           </div>
-          <p className="font-geist text-xs sm:text-sm text-on-surface-variant mt-1">
-            {activeLocation ? (
-              <>
-                Anclado actualmente en{" "}
-                <span className="text-secondary font-bold">
-                  {activeLocation.name}
-                </span>{" "}
-                ({LOCATION_TYPE_SPECS[activeLocation.location_type].label}).
-              </>
-            ) : (
-              "Creá tus localidades reales y fijá tu posición para adaptar misiones, entreno y bitácora."
-            )}
-          </p>
+
+          {/* Desktop Action Strip */}
+          <div className="hidden sm:flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setGuildBoardOpen(true)}
+              className="min-h-[44px] px-3.5 py-2 bg-surface-container border border-primary/70 text-primary hover:bg-primary hover:text-on-primary font-space font-bold text-xs tracking-wider flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[18px]">
+                swords
+              </span>
+              <span>TABLÓN GREMIO ({availableGuildMissions.length})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setWorldLogOpen(true)}
+              className="min-h-[44px] px-3.5 py-2 bg-surface-container border border-secondary/60 text-secondary hover:bg-secondary hover:text-on-secondary font-space font-bold text-xs tracking-wider flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[18px]">
+                menu_book
+              </span>
+              <span>BITÁCORA ({logEntries.length})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => openCreateModal()}
+              className="min-h-[44px] px-3.5 py-2 bg-primary text-on-primary font-space font-bold text-xs tracking-wider flex items-center gap-1.5 hover:brightness-110 transition-all whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[18px]">
+                add_location_alt
+              </span>
+              <span>+ LOCALIDAD</span>
+            </button>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        {/* Mobile Quick World Actions Strip (min 44px touch targets) */}
+        <div className="grid grid-cols-2 gap-2 sm:hidden">
           <button
             type="button"
             onClick={() => setGuildBoardOpen(true)}
-            className="min-h-[44px] px-3.5 py-2 bg-surface-container border border-primary/70 text-primary hover:bg-primary hover:text-on-primary font-space font-bold text-xs tracking-wider flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="min-h-[44px] px-3 py-2 bg-surface-container border border-primary/70 text-primary active:translate-y-0.5 font-space font-bold text-[11px] tracking-wider flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[18px]">
-              assignment
-            </span>
-            <span>
-              TABLÓN DEL GREMIO ({availableGuildMissions.length})
-            </span>
+            <span className="material-symbols-outlined text-[17px]">swords</span>
+            <span>GREMIO ({availableGuildMissions.length})</span>
           </button>
 
           <button
             type="button"
             onClick={() => setWorldLogOpen(true)}
-            className="min-h-[44px] px-3.5 py-2 bg-surface-container border border-secondary/60 text-secondary hover:bg-secondary hover:text-on-secondary font-space font-bold text-xs tracking-wider flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="min-h-[44px] px-3 py-2 bg-surface-container border border-secondary/60 text-secondary active:translate-y-0.5 font-space font-bold text-[11px] tracking-wider flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[18px]">
+            <span className="material-symbols-outlined text-[17px]">
               menu_book
             </span>
             <span>BITÁCORA ({logEntries.length})</span>
@@ -438,12 +514,12 @@ function MapaView({
           <button
             type="button"
             onClick={() => openCreateModal()}
-            className="min-h-[44px] px-3.5 py-2 bg-primary text-on-primary font-space font-bold text-xs tracking-wider flex items-center gap-1.5 hover:brightness-110 transition-all whitespace-nowrap shrink-0 cursor-pointer"
+            className="col-span-2 min-h-[44px] px-3 py-2 bg-primary text-on-primary active:translate-y-0.5 font-space font-bold text-[11px] tracking-wider flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[18px]">
+            <span className="material-symbols-outlined text-[17px]">
               add_location_alt
             </span>
-            <span>NUEVA LOCALIDAD</span>
+            <span>+ NUEVA LOCALIDAD</span>
           </button>
         </div>
       </section>
@@ -593,10 +669,10 @@ function MapaView({
         </section>
       )}
 
-      {/* Main Map + Selected Location Inspector */}
+      {/* Main Map (7 cols) + Stitch Contextual Aside (5 cols) */}
       {locations.length > 0 && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          <div className="lg:col-span-8">
+          <div className="lg:col-span-7">
             <WorldMap
               locations={locations}
               activeLocationId={activeLocation?.id ?? null}
@@ -606,50 +682,59 @@ function MapaView({
               onSelectLocation={(loc) => {
                 setSelectedLocationId(loc.id);
                 setConfirmDeleteId(null);
+                setInlineVoiceIndex(0);
               }}
               onSelectEmptyTile={(gx, gy) => openCreateModal({ gx, gy })}
             />
           </div>
 
-          <aside className="lg:col-span-4 flex flex-col gap-4">
-            {/* Selected Location Detail Card */}
+          <aside className="lg:col-span-5 flex flex-col gap-4">
+            {/* Tarjeta 1: INSPECTOR DE MAPA */}
             {effectiveSelectedLocation && selectedSpec && (
-              <section className="bg-surface-container-lowest border border-outline-variant/70 p-4 shadow-xl flex flex-col gap-3.5">
-                <div className="flex items-start gap-3 pb-3 border-b border-outline-variant/40">
-                  <div className="p-2 bg-surface-container border border-outline-variant/50 shrink-0">
+              <section className="bg-surface-container-low border border-outline-variant/70 p-4 shadow-xl flex flex-col gap-3.5">
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-outline-variant/40">
+                  <span className="px-2 py-0.5 bg-primary text-on-primary font-space font-bold text-[10px] tracking-widest">
+                    INSPECTOR DE MAPA
+                  </span>
+                  <span className="font-space font-bold text-[10px] text-primary tracking-wider tabular-nums">
+                    [{effectiveSelectedLocation.grid_x},{" "}
+                    {effectiveSelectedLocation.grid_y}] ·{" "}
+                    {effectiveSelectedLocation.visits_count}{" "}
+                    {effectiveSelectedLocation.visits_count === 1
+                      ? "VISITA"
+                      : "VISITAS"}
+                  </span>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 bg-surface-container-lowest border border-outline-variant/50 flex items-center justify-center shrink-0 relative">
                     <img
                       src={getLocationSpritePath(
                         effectiveSelectedLocation.sprite_key,
                         effectiveSelectedLocation.location_type
                       )}
                       alt={effectiveSelectedLocation.name}
-                      className="w-14 h-14"
+                      className="w-11 h-11 sm:w-12 sm:h-12"
                       style={{ imageRendering: "pixelated" }}
                     />
+                    <div className="absolute -top-1 -right-1 w-2 h-2 bg-primary" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-space">
-                      <span className={`font-bold ${selectedSpec.accentText}`}>
-                        {selectedSpec.shortTag}
-                      </span>
-                      <span className="text-outline-variant">·</span>
-                      <span className="text-on-surface-variant tabular-nums">
-                        Loseta ({effectiveSelectedLocation.grid_x},{" "}
-                        {effectiveSelectedLocation.grid_y})
-                      </span>
-                    </div>
-                    <h3 className="font-space font-bold text-base text-primary mt-0.5 truncate">
+                    <h3 className="font-space font-bold text-base text-primary leading-tight truncate">
                       {effectiveSelectedLocation.name}
                     </h3>
-                    <p className="font-space text-[10px] text-secondary mt-0.5 tabular-nums">
-                      {effectiveSelectedLocation.id === activeLocation?.id
-                        ? "★ POSICIÓN ACTUAL"
-                        : "DESTINO DISPONIBLE"}{" "}
-                      · {effectiveSelectedLocation.visits_count}{" "}
-                      {effectiveSelectedLocation.visits_count === 1
-                        ? "visita"
-                        : "visitas"}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-2 mt-1 font-space text-[10px]">
+                      <span
+                        className={`px-1.5 py-0.5 bg-surface-container-highest font-bold ${selectedSpec.accentText}`}
+                      >
+                        {selectedSpec.shortTag}
+                      </span>
+                      <span className="text-secondary font-bold">
+                        {effectiveSelectedLocation.id === activeLocation?.id
+                          ? "★ POSICIÓN ACTUAL"
+                          : "DESTINO DISPONIBLE"}
+                      </span>
+                    </div>
                   </div>
                 </div>
 
@@ -670,7 +755,7 @@ function MapaView({
                     }}
                     className={`min-h-[44px] w-full px-4 py-2.5 font-space font-bold text-xs tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer ${
                       effectiveSelectedLocation.id === activeLocation?.id
-                        ? "bg-surface-container border border-primary/40 text-primary opacity-80 cursor-default"
+                        ? "bg-surface-container border border-primary/40 text-primary opacity-85 cursor-default"
                         : "bg-primary text-on-primary hover:brightness-110 disabled:opacity-60"
                     }`}
                   >
@@ -740,6 +825,146 @@ function MapaView({
               </section>
             )}
 
+            {/* Tarjeta 2: VITALIDAD SEMANAL Y CONTRATO ACTIVO */}
+            <section className="bg-surface-container-low border border-outline-variant/60 p-4 shadow-md flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-space font-bold text-xs text-on-surface tracking-wider">
+                  VITALIDAD SEMANAL
+                </span>
+                <span
+                  className={`font-space font-bold text-xs tracking-wider tabular-nums ${
+                    vitalitySummary.canFight ? "text-secondary" : "text-error"
+                  }`}
+                >
+                  {vitalitySummary.currentVitality} / {vitalitySummary.maxVitality}{" "}
+                  VIT
+                </span>
+              </div>
+
+              {/* Segmented 10-block vitality gauge */}
+              <div
+                className="grid grid-cols-10 gap-1 w-full"
+                aria-label={`Vitalidad ${vitalitySummary.currentVitality} de ${vitalitySummary.maxVitality}`}
+              >
+                {Array.from({ length: 10 }).map((_, idx) => {
+                  const activeBlock = idx < filledVitalityBlocks;
+                  return (
+                    <div
+                      key={idx}
+                      className={`h-2.5 transition-colors ${
+                        activeBlock
+                          ? vitalitySummary.canFight
+                            ? "bg-secondary"
+                            : "bg-error"
+                          : "bg-surface-container-highest"
+                      }`}
+                    />
+                  );
+                })}
+              </div>
+
+              {!vitalitySummary.canFight && vitalitySummary.blockReason && (
+                <p className="font-geist text-[11px] text-error">
+                  {vitalitySummary.blockReason}
+                </p>
+              )}
+
+              {hasStagedEncounter && preparedCombatSummary ? (
+                <div className="bg-surface-container-lowest border border-secondary/40 p-3 flex flex-col gap-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="px-1.5 py-0.5 bg-surface-container-high text-secondary font-space font-bold text-[10px] tracking-wider">
+                      CONTRATO ACTIVO · RANGO {preparedCombatSummary.rank}
+                    </span>
+                    <span className="font-space text-[10px] text-primary tabular-nums">
+                      HP {preparedCombatSummary.encounterCurrentHp}/
+                      {preparedCombatSummary.encounterMaxHp}
+                    </span>
+                  </div>
+                  <div className="min-w-0">
+                    <h4 className="font-space font-bold text-sm text-on-surface truncate">
+                      {preparedCombatSummary.monsterName}
+                    </h4>
+                    <p className="font-geist text-[11px] text-on-surface-variant truncate">
+                      {preparedCombatSummary.monsterTitle} ·{" "}
+                      {preparedCombatSummary.remainingUnits}/
+                      {preparedCombatSummary.totalUnits} enemigos
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <button
+                      type="button"
+                      disabled={abandoningContract}
+                      onClick={() => {
+                        void handleAbandonFromCard();
+                      }}
+                      className="min-h-[36px] px-2.5 py-1 bg-surface-container border border-error/50 text-error hover:bg-error hover:text-on-error font-space font-bold text-[10px] tracking-wider cursor-pointer disabled:opacity-60"
+                    >
+                      {abandoningContract ? "..." : "ABANDONAR"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setGuildBoardOpen(true)}
+                      className="min-h-[36px] px-3 py-1 bg-surface-container border border-secondary/60 text-secondary hover:bg-secondary hover:text-on-secondary font-space font-bold text-[10px] tracking-wider cursor-pointer"
+                    >
+                      VER EN TABLÓN →
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="bg-surface-container-lowest border border-outline-variant/40 p-3 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="block font-space font-bold text-[10px] text-on-surface-variant">
+                      GREMIO DISPONIBLE ({availableGuildMissions.length})
+                    </span>
+                    <span className="block font-geist text-[11px] text-outline truncate">
+                      Sin encuentro preparado ahora
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setGuildBoardOpen(true)}
+                    className="min-h-[36px] px-2.5 py-1 bg-surface-container border border-primary/60 text-primary hover:bg-primary hover:text-on-primary font-space font-bold text-[10px] tracking-wider whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    ABRIR TABLÓN
+                  </button>
+                </div>
+              )}
+            </section>
+
+            {/* Tarjeta 3: DARK WORLD DIALOGUE BOX INLINE (Undertale / Deltarune) */}
+            <button
+              type="button"
+              onClick={() => setInlineVoiceIndex((prev) => prev + 1)}
+              className="w-full text-left bg-surface-container-lowest p-4 relative shadow-xl min-h-[116px] flex flex-col justify-between cursor-pointer select-none"
+              title="Clic para leer otra voz del mundo"
+            >
+              <div className="pointer-events-none absolute inset-0 border-2 border-surface-container-highest" />
+              <div className="pointer-events-none absolute inset-1 border border-primary/80" />
+
+              <div className="relative z-10 flex items-start gap-2.5 w-full">
+                <span
+                  className="material-symbols-outlined text-[16px] text-error shrink-0 mt-0.5 animate-pulse"
+                  style={{ fontVariationSettings: "'FILL' 1" }}
+                >
+                  favorite
+                </span>
+                <p className="font-space text-xs text-on-surface leading-relaxed">
+                  {activeVoiceLine}
+                </p>
+              </div>
+
+              <div className="relative z-10 flex items-center justify-between gap-2 pt-2 w-full">
+                <span className="font-space text-[9px] text-outline tracking-wider uppercase truncate">
+                  {voiceSourceLocation
+                    ? `ECO · ${voiceSourceLocation.name.toUpperCase()}`
+                    : "VOZ DEL DARK WORLD"}
+                </span>
+                <span className="font-space font-bold text-xs text-primary animate-bounce">
+                  ▼
+                </span>
+              </div>
+            </button>
+
             {/* Quick Location List */}
             <section className="bg-surface-container-lowest border border-outline-variant/60 p-4 flex flex-col gap-2.5">
               <div className="flex items-center justify-between gap-2 pb-2 border-b border-outline-variant/40">
@@ -750,7 +975,7 @@ function MapaView({
                   {locations.length}
                 </span>
               </div>
-              <ul className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
+              <ul className="space-y-1.5 max-h-52 overflow-y-auto pr-1">
                 {locations.map((loc) => {
                   const isCurrent = loc.id === activeLocation?.id;
                   const isSelected = loc.id === effectiveSelectedLocation?.id;
@@ -761,6 +986,7 @@ function MapaView({
                         onClick={() => {
                           setSelectedLocationId(loc.id);
                           setConfirmDeleteId(null);
+                          setInlineVoiceIndex(0);
                         }}
                         className={`w-full min-h-[44px] px-2.5 py-2 border text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
                           isSelected
@@ -1057,6 +1283,41 @@ function MapaView({
           lines={dialogueState.lines}
           onClose={() => setDialogueState(null)}
         />
+      )}
+
+      {/* DEV-only TODO: Topología del mundo reservada para Nivel 2 */}
+      {import.meta.env.DEV && (
+        <section className="bg-surface-container border border-outline-variant/50 p-4 flex flex-col gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-space font-bold text-xs tracking-wider text-tertiary">
+              TODO (SOLO DEV) · SITIOS RESERVADOS PARA NIVEL 2
+            </h3>
+            <span className="font-space text-[10px] text-on-surface-variant">
+              No visible en producción
+            </span>
+          </div>
+          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            {WORLD_SITES_CATALOG.map((site) => (
+              <li
+                key={site.id}
+                className="bg-surface-container-lowest border border-outline-variant/40 p-2.5 flex flex-col gap-1"
+              >
+                <div className="flex items-center justify-between gap-2 font-space text-[11px]">
+                  <span className="font-bold text-primary">{site.name}</span>
+                  <span className="text-secondary text-[10px]">
+                    {site.status}
+                  </span>
+                </div>
+                <p className="font-geist text-[11px] text-on-surface-variant">
+                  Ruta /{site.id} ·{" "}
+                  {site.groupedTabs.length > 0
+                    ? `Agrupa: ${site.groupedTabs.join(", ")}`
+                    : site.nivel2Summary}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   );

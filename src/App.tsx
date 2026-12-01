@@ -24,10 +24,13 @@ import {
 import { CHARACTER_BUILDS, type TrainingRoutine } from "./utils/trainingBuilds";
 import type { ExerciseLog } from "./utils/trainingDomain";
 import { NavigationProvider } from "./context/NavigationContext";
-import { useNavigation } from "./context/navigationStore";
+import { isImplementedTab, useNavigation } from "./context/navigationStore";
+import { UsageModeProvider } from "./context/UsageModeContext";
+import { useUsageMode, type UsageMode } from "./context/usageModeStore";
 import { UIOverlayProvider } from "./context/UIOverlayContext";
 import { WorldLogProvider } from "./context/WorldLogContext";
 import { useWorldContext } from "./context/worldLogStore";
+import { supabase } from "./supabaseClient";
 import AppFooter from "./components/AppFooter";
 import ChestsView from "./components/ChestsView";
 import AuthView from "./components/AuthView";
@@ -36,11 +39,13 @@ import HoyView from "./components/HoyView";
 import OfflineIndicator from "./components/OfflineIndicator";
 import PWAInstallButton from "./components/PWAInstallButton";
 import QuickAddFab from "./components/QuickAddFab";
+import SystemMenu from "./components/SystemMenu";
 import { Tabs, type TabId } from "./components/Tabs";
 import ContableView from "./components/ContableView";
 import InventarioView from "./components/InventarioView";
 import MisionesView from "./components/MisionesView";
 import ShopView from "./components/ShopView";
+import UsageModeWelcomeModal from "./components/UsageModeWelcomeModal";
 import WorldLogModal from "./components/WorldLogModal";
 import XpFeedback from "./components/XpFeedback";
 
@@ -90,10 +95,26 @@ function App() {
   }
 
   return (
-    <NavigationProvider>
+    <UsageModeProvider>
+      <AuthenticatedShell userId={user.id} userEmail={user.email ?? ""} />
+    </UsageModeProvider>
+  );
+}
+
+function AuthenticatedShell({
+  userId,
+  userEmail,
+}: {
+  userId: string;
+  userEmail: string;
+}) {
+  const { mode } = useUsageMode();
+
+  return (
+    <NavigationProvider initialMode={mode}>
       <UIOverlayProvider>
-        <WorldLogProvider userId={user.id}>
-          <AuthenticatedApp userId={user.id} userEmail={user.email ?? ""} />
+        <WorldLogProvider userId={userId}>
+          <AuthenticatedApp userId={userId} userEmail={userEmail} />
         </WorldLogProvider>
       </UIOverlayProvider>
     </NavigationProvider>
@@ -107,6 +128,8 @@ function AuthenticatedApp({
   userId: string;
   userEmail: string;
 }) {
+  const { mode, needsInitialSelection, setMode, skipInitialSelection } =
+    useUsageMode();
   const { activeTab, navParams, launchNonce, navigateTo, clearNavParams } =
     useNavigation();
   const {
@@ -116,12 +139,24 @@ function AuthenticatedApp({
     worldState,
     setActiveEncounterId,
   } = useWorldContext();
+  const currentTab: TabId = isImplementedTab(activeTab) ? activeTab : "mapa";
   const setActiveTab = (t: TabId) => navigateTo(t);
   const [isTrainingArenaActive, setIsTrainingArenaActive] = useState(false);
   const [hoyWorldLogOpen, setHoyWorldLogOpen] = useState(false);
   const [bgmEnabled, setBgmEnabled] = useState<boolean>(() =>
     loadBgmPreference()
   );
+
+  function handleChangeUsageMode(nextMode: UsageMode) {
+    setMode(nextMode);
+    if (nextMode === "aventura") {
+      navigateTo("mapa");
+    }
+  }
+
+  async function handleSignOut() {
+    await supabase.auth.signOut();
+  }
 
   useEffect(() => {
     if (!bgmEnabled) {
@@ -478,155 +513,199 @@ function AuthenticatedApp({
 
       {/* Top Fixed HUD Bar */}
       <header className="fixed top-0 left-0 w-full z-40 bg-surface-container-lowest/90 backdrop-blur-md border-b border-outline-variant/40">
-        <div className="h-16 max-w-7xl mx-auto px-4 lg:px-8 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 sm:gap-4">
-            <PixelSoulHeart className="h-7 w-7 drop-shadow-[0_0_8px_rgba(255,59,92,0.5)]" />
-            <span className="font-space font-bold text-lg tracking-wider text-primary">
-              LIFERPG
-            </span>
-            <div className="hidden md:flex items-center gap-2 pl-3 border-l border-outline-variant/50">
-              <span className="font-space font-bold text-[10px] tracking-widest px-2 py-0.5 bg-surface-container-high text-secondary border border-secondary/30">
-                LV {stats.level} AVENTURERO
+        <div className="h-16 max-w-7xl mx-auto px-4 lg:px-8 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 sm:gap-3.5 min-w-0">
+            <PixelSoulHeart className="h-7 w-7 shrink-0 drop-shadow-[0_0_8px_rgba(255,59,92,0.5)]" />
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="font-space font-bold text-base sm:text-lg tracking-wider text-primary">
+                LIFERPG
               </span>
-              <span className="font-space font-bold text-[10px] tracking-widest px-2 py-0.5 bg-surface-container-high text-primary border border-primary/30">
-                XP: {stats.xp}/{xpNext}
-              </span>
-            </div>
-          </div>
-
-          <nav className="hidden lg:flex items-center gap-4">
-            <button
-              type="button"
-              onClick={() => setActiveTab("hoy")}
-              className={`font-space text-xs tracking-wider transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                activeTab === "hoy"
-                  ? "text-primary font-bold border-b-2 border-primary pb-0.5"
-                  : "text-on-surface-variant hover:text-on-surface"
-              }`}
-            >
-              HOY
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("mapa")}
-              className={`font-space text-xs tracking-wider transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                activeTab === "mapa"
-                  ? "text-primary font-bold border-b-2 border-primary pb-0.5"
-                  : "text-on-surface-variant hover:text-on-surface"
-              }`}
-            >
-              MAPA
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("contable")}
-              className={`font-space text-xs tracking-wider transition-colors cursor-pointer ${
-                activeTab === "contable"
-                  ? "text-primary font-bold border-b-2 border-primary pb-0.5"
-                  : "text-on-surface-variant hover:text-on-surface"
-              }`}
-            >
-              CONTABLE
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("inventario")}
-              className={`font-space text-xs tracking-wider transition-colors cursor-pointer ${
-                activeTab === "inventario"
-                  ? "text-primary font-bold border-b-2 border-primary pb-0.5"
-                  : "text-on-surface-variant hover:text-on-surface"
-              }`}
-            >
-              INVENTARIO
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("misiones")}
-              className={`font-space text-xs tracking-wider transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                activeTab === "misiones"
-                  ? "text-primary font-bold border-b-2 border-primary pb-0.5"
-                  : "text-on-surface-variant hover:text-on-surface"
-              }`}
-            >
-              MISIONES
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("entrenamiento")}
-              className={`font-space text-xs tracking-wider transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                activeTab === "entrenamiento"
-                  ? "text-primary font-bold border-b-2 border-primary pb-0.5"
-                  : "text-on-surface-variant hover:text-on-surface"
-              }`}
-            >
-              ENTRENAMIENTO
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("tienda")}
-              className={`font-space text-xs tracking-wider transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                activeTab === "tienda"
-                  ? "text-primary font-bold border-b-2 border-primary pb-0.5"
-                  : "text-on-surface-variant hover:text-on-surface"
-              }`}
-            >
-              TIENDA
-            </button>
-          </nav>
-
-          <div className="flex items-center gap-2 sm:gap-3">
-            <OfflineIndicator />
-            <PWAInstallButton />
-            <button
-              type="button"
-              aria-label="Audio Toggle"
-              aria-pressed={bgmEnabled}
-              title={
-                bgmEnabled
-                  ? "Música chiptune Dark World activa (clic para silenciar)"
-                  : "Música chiptune silenciada (clic para activar)"
-              }
-              onClick={handleToggleBgm}
-              className={`flex items-center gap-1.5 px-2.5 py-1 border transition-colors cursor-pointer ${
-                bgmEnabled
-                  ? "bg-surface-container-high border-secondary/60 text-secondary"
-                  : "bg-surface-container border-outline-variant/60 text-on-surface-variant hover:bg-surface-container-high"
-              }`}
-            >
-              <span className="material-symbols-outlined text-[18px]">
-                {bgmEnabled ? "volume_up" : "volume_off"}
-              </span>
-              <span className="font-space font-bold text-[10px] tracking-widest hidden sm:inline">
-                BGM: {bgmEnabled ? "ON" : "OFF"}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("perfil")}
-              className={`flex items-center gap-2 px-2.5 py-1 border transition-colors cursor-pointer ${
-                activeTab === "perfil"
-                  ? "bg-surface-container-high border-primary text-primary shadow-[0_0_12px_rgba(255,226,133,0.3)]"
-                  : "bg-surface-container border-outline-variant/60 text-on-surface hover:border-primary/60 hover:text-primary"
-              }`}
-              title="Ver Perfil Completo"
-            >
-              {userProfile.avatar_url ? (
-                <img
-                  src={userProfile.avatar_url}
-                  alt="Perfil"
-                  className="w-6 h-6 object-cover border border-primary/70"
-                />
-              ) : (
-                <span className="w-6 h-6 bg-primary flex items-center justify-center text-on-primary">
-                  <span className="material-symbols-outlined text-[16px]">
-                    person
-                  </span>
+              {mode === "aventura" && (
+                <span className="hidden sm:inline-block font-space font-bold text-[9px] tracking-widest px-1.5 py-0.5 bg-surface-container-high text-secondary border border-secondary/40">
+                  MODO MAPA
                 </span>
               )}
-              <span className="font-space font-bold text-[10px] tracking-widest">
-                PERFIL
-              </span>
-            </button>
+            </div>
+
+            {mode === "gestion" ? (
+              <div className="hidden md:flex items-center gap-2 pl-3 border-l border-outline-variant/50">
+                <span className="font-space font-bold text-[10px] tracking-widest px-2 py-0.5 bg-surface-container-high text-secondary border border-secondary/30">
+                  LV {stats.level} AVENTURERO
+                </span>
+                <span className="font-space font-bold text-[10px] tracking-widest px-2 py-0.5 bg-surface-container-high text-primary border border-primary/30">
+                  XP: {stats.xp}/{xpNext}
+                </span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 sm:gap-3 pl-2 sm:pl-3 border-l border-outline-variant/50 font-space font-bold text-[10px] tracking-wider tabular-nums min-w-0">
+                <span className="text-secondary whitespace-nowrap">
+                  LV {stats.level}
+                </span>
+                <span className="hidden sm:inline text-on-surface-variant whitespace-nowrap">
+                  EXP {stats.xp}/{xpNext}
+                </span>
+                <span className="text-outline-variant">·</span>
+                <span className="text-primary whitespace-nowrap">
+                  {stats.adventurer_gold.toLocaleString("en-US")} G
+                </span>
+                <span className="text-outline-variant">·</span>
+                <span className="text-tertiary whitespace-nowrap">
+                  RACHA {stats.streak_days}D
+                </span>
+              </div>
+            )}
+          </div>
+
+          {mode === "gestion" && (
+            <nav className="hidden lg:flex items-center gap-4">
+              <button
+                type="button"
+                onClick={() => setActiveTab("hoy")}
+                className={`font-space text-xs tracking-wider transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  currentTab === "hoy"
+                    ? "text-primary font-bold border-b-2 border-primary pb-0.5"
+                    : "text-on-surface-variant hover:text-on-surface"
+                }`}
+              >
+                HOY
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("mapa")}
+                className={`font-space text-xs tracking-wider transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  currentTab === "mapa"
+                    ? "text-primary font-bold border-b-2 border-primary pb-0.5"
+                    : "text-on-surface-variant hover:text-on-surface"
+                }`}
+              >
+                MAPA
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("contable")}
+                className={`font-space text-xs tracking-wider transition-colors cursor-pointer ${
+                  currentTab === "contable"
+                    ? "text-primary font-bold border-b-2 border-primary pb-0.5"
+                    : "text-on-surface-variant hover:text-on-surface"
+                }`}
+              >
+                CONTABLE
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("inventario")}
+                className={`font-space text-xs tracking-wider transition-colors cursor-pointer ${
+                  currentTab === "inventario"
+                    ? "text-primary font-bold border-b-2 border-primary pb-0.5"
+                    : "text-on-surface-variant hover:text-on-surface"
+                }`}
+              >
+                INVENTARIO
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("misiones")}
+                className={`font-space text-xs tracking-wider transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  currentTab === "misiones"
+                    ? "text-primary font-bold border-b-2 border-primary pb-0.5"
+                    : "text-on-surface-variant hover:text-on-surface"
+                }`}
+              >
+                MISIONES
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("entrenamiento")}
+                className={`font-space text-xs tracking-wider transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  currentTab === "entrenamiento"
+                    ? "text-primary font-bold border-b-2 border-primary pb-0.5"
+                    : "text-on-surface-variant hover:text-on-surface"
+                }`}
+              >
+                ENTRENAMIENTO
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("tienda")}
+                className={`font-space text-xs tracking-wider transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  currentTab === "tienda"
+                    ? "text-primary font-bold border-b-2 border-primary pb-0.5"
+                    : "text-on-surface-variant hover:text-on-surface"
+                }`}
+              >
+                TIENDA
+              </button>
+            </nav>
+          )}
+
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+            <OfflineIndicator />
+            <PWAInstallButton />
+            {mode === "gestion" && (
+              <>
+                <button
+                  type="button"
+                  aria-label="Audio Toggle"
+                  aria-pressed={bgmEnabled}
+                  title={
+                    bgmEnabled
+                      ? "Música chiptune Dark World activa (clic para silenciar)"
+                      : "Música chiptune silenciada (clic para activar)"
+                  }
+                  onClick={handleToggleBgm}
+                  className={`flex items-center gap-1.5 px-2.5 py-1 border transition-colors cursor-pointer ${
+                    bgmEnabled
+                      ? "bg-surface-container-high border-secondary/60 text-secondary"
+                      : "bg-surface-container border-outline-variant/60 text-on-surface-variant hover:bg-surface-container-high"
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[18px]">
+                    {bgmEnabled ? "volume_up" : "volume_off"}
+                  </span>
+                  <span className="font-space font-bold text-[10px] tracking-widest hidden sm:inline">
+                    BGM: {bgmEnabled ? "ON" : "OFF"}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("perfil")}
+                  className={`flex items-center gap-2 px-2.5 py-1 border transition-colors cursor-pointer ${
+                    currentTab === "perfil"
+                      ? "bg-surface-container-high border-primary text-primary shadow-[0_0_12px_rgba(255,226,133,0.3)]"
+                      : "bg-surface-container border-outline-variant/60 text-on-surface hover:border-primary/60 hover:text-primary"
+                  }`}
+                  title="Ver Perfil Completo"
+                >
+                  {userProfile.avatar_url ? (
+                    <img
+                      src={userProfile.avatar_url}
+                      alt="Perfil"
+                      className="w-6 h-6 object-cover border border-primary/70"
+                    />
+                  ) : (
+                    <span className="w-6 h-6 bg-primary flex items-center justify-center text-on-primary">
+                      <span className="material-symbols-outlined text-[16px]">
+                        person
+                      </span>
+                    </span>
+                  )}
+                  <span className="font-space font-bold text-[10px] tracking-widest">
+                    PERFIL
+                  </span>
+                </button>
+              </>
+            )}
+            <SystemMenu
+              mode={mode}
+              activeTab={currentTab}
+              bgmEnabled={bgmEnabled}
+              worldLogCount={logEntries.length}
+              onChangeMode={handleChangeUsageMode}
+              onToggleBgm={handleToggleBgm}
+              onNavigateTab={setActiveTab}
+              onOpenWorldLog={() => setHoyWorldLogOpen(true)}
+              onSignOut={handleSignOut}
+            />
           </div>
         </div>
       </header>
@@ -640,31 +719,39 @@ function AuthenticatedApp({
           <div className="absolute bottom-10 left-10 w-96 h-96 bg-tertiary-container/10 rounded-full blur-3xl pointer-events-none mix-blend-screen" />
 
           {/* Centered Master RPG Container */}
-          <div className="w-full max-w-[1024px] flex flex-col gap-6 relative z-10">
-            <Header
-              userEmail={userEmail}
-              displayName={userProfile.display_name}
-              avatarUrl={userProfile.avatar_url}
-              balance={balance}
-              totalIncome={totalIncome}
-              totalExpenses={totalExpenses}
-              level={stats.level}
-              xp={stats.xp}
-              xpNext={xpNext}
-              streakDays={stats.streak_days}
-              adventurerGold={stats.adventurer_gold}
-              rankTitle={rankTitle}
-              onOpenProfile={() => setActiveTab("perfil")}
-            />
+          <div
+            className={`w-full flex flex-col gap-6 relative z-10 ${
+              mode === "aventura" ? "max-w-[1200px]" : "max-w-[1024px]"
+            }`}
+          >
+            {mode === "gestion" && (
+              <>
+                <Header
+                  userEmail={userEmail}
+                  displayName={userProfile.display_name}
+                  avatarUrl={userProfile.avatar_url}
+                  balance={balance}
+                  totalIncome={totalIncome}
+                  totalExpenses={totalExpenses}
+                  level={stats.level}
+                  xp={stats.xp}
+                  xpNext={xpNext}
+                  streakDays={stats.streak_days}
+                  adventurerGold={stats.adventurer_gold}
+                  rankTitle={rankTitle}
+                  onOpenProfile={() => setActiveTab("perfil")}
+                />
 
-            <Tabs
-              activeTab={activeTab}
-              onChange={setActiveTab}
-              activeMissionsCount={dueTodayMissions.length}
-              adventurerGold={stats.adventurer_gold}
-            />
+                <Tabs
+                  activeTab={currentTab}
+                  onChange={setActiveTab}
+                  activeMissionsCount={dueTodayMissions.length}
+                  adventurerGold={stats.adventurer_gold}
+                />
+              </>
+            )}
 
-            {activeTab === "hoy" && (
+            {currentTab === "hoy" && (
               <HoyView
                 userId={userId}
                 playerName={userProfile.display_name}
@@ -695,7 +782,7 @@ function AuthenticatedApp({
               />
             )}
 
-            {activeTab === "mapa" && (
+            {currentTab === "mapa" && (
               <Suspense
                 fallback={
                   <div className="py-12 text-center font-space text-xs text-on-surface-variant animate-pulse">
@@ -705,6 +792,7 @@ function AuthenticatedApp({
               >
                 <MapaView
                   userId={userId}
+                  usageMode={mode}
                   guildMissionsLoading={guildMissions.loading}
                   availableGuildMissions={guildMissions.availableMissions}
                   acceptedGuildMissions={guildMissions.acceptedMissions}
@@ -717,7 +805,7 @@ function AuthenticatedApp({
               </Suspense>
             )}
 
-            {activeTab === "contable" && (
+            {currentTab === "contable" && (
               <div className="flex flex-col gap-6">
                 <ChestsView
                   chests={chests}
@@ -743,7 +831,7 @@ function AuthenticatedApp({
               </div>
             )}
 
-            {activeTab === "inventario" && (
+            {currentTab === "inventario" && (
               <InventarioView
                 items={inventoryItems}
                 criticalCount={criticalItems.length}
@@ -759,7 +847,7 @@ function AuthenticatedApp({
               />
             )}
 
-            {activeTab === "misiones" && (
+            {currentTab === "misiones" && (
               <MisionesView
                 dueTodayMissions={dueTodayMissions}
                 upcomingMissions={upcomingMissions}
@@ -790,7 +878,7 @@ function AuthenticatedApp({
               />
             )}
 
-            {activeTab === "entrenamiento" && (
+            {currentTab === "entrenamiento" && (
               <Suspense
                 fallback={
                   <div className="py-12 text-center font-space text-xs text-on-surface-variant animate-pulse">
@@ -837,7 +925,7 @@ function AuthenticatedApp({
               </Suspense>
             )}
 
-            {activeTab === "tienda" && (
+            {currentTab === "tienda" && (
               <ShopView
                 rewards={shopRewards}
                 adventurerGold={stats.adventurer_gold}
@@ -848,7 +936,7 @@ function AuthenticatedApp({
               />
             )}
 
-            {activeTab === "perfil" && (
+            {currentTab === "perfil" && (
               <Suspense
                 fallback={
                   <div className="py-12 text-center font-space text-xs text-on-surface-variant animate-pulse">
@@ -901,6 +989,9 @@ function AuthenticatedApp({
       <QuickAddFab
         hidden={isTrainingArenaActive}
         chests={chests}
+        transactions={transactions}
+        inventoryItems={inventoryItems}
+        onUseInventoryItem={handleUseInventoryItem}
         onAddTransaction={handleAddTransaction}
         onAddTransactionGroup={handleAddTransactionGroup}
         dueTodayMissions={dueTodayMissions}
@@ -918,6 +1009,13 @@ function AuthenticatedApp({
         entries={logEntries}
         loading={logLoading}
         onClose={() => setHoyWorldLogOpen(false)}
+      />
+
+      <UsageModeWelcomeModal
+        isOpen={needsInitialSelection}
+        initialMode={mode}
+        onConfirm={handleChangeUsageMode}
+        onSkip={skipInitialSelection}
       />
 
       <AppFooter reserveFabSpace={!isTrainingArenaActive} />

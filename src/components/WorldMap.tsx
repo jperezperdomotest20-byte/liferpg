@@ -120,6 +120,11 @@ function WorldMap({
 
   return (
     <div className="relative bg-surface-container-lowest border-2 border-outline-variant/70 overflow-hidden shadow-[0_0_30px_rgba(16,11,29,0.8)]">
+      {/* Stitch Dark World Pixel Corner Accents */}
+      <div className="pointer-events-none absolute top-0 left-0 w-2 h-2 bg-primary z-30" />
+      <div className="pointer-events-none absolute top-0 right-0 w-2 h-2 bg-primary z-30" />
+      <div className="pointer-events-none absolute bottom-0 left-0 w-2 h-2 bg-primary z-30" />
+      <div className="pointer-events-none absolute bottom-0 right-0 w-2 h-2 bg-primary z-30" />
       {/* Subtle CRT scanlines + radial glow */}
       <div className="absolute inset-0 pointer-events-none opacity-25 bg-[linear-gradient(rgba(18,14,36,0)_50%,rgba(5,4,10,0.8)_50%)] bg-[length:100%_4px] z-10" />
       <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_50%_40%,rgba(93,230,255,0.08),transparent_65%)]" />
@@ -176,7 +181,7 @@ function WorldMap({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        className="relative w-full h-[340px] sm:h-[430px] lg:h-[470px] touch-none select-none overflow-hidden cursor-grab active:cursor-grabbing"
+        className="relative w-full h-[300px] sm:h-[430px] lg:h-[500px] touch-none select-none overflow-hidden cursor-grab active:cursor-grabbing"
       >
         <div
           className="w-full h-full flex items-center justify-center transition-transform duration-150 ease-out"
