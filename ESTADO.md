@@ -77,6 +77,7 @@ Además de las 4 acciones previas (**Registrar gasto**, **Registrar ingreso**, *
 
 ### 🗺️ Fase 1 + Fase 0 + Horizonte 1 (Completados y Estables)
 - `HoyView`, `QuickAddFab`, `PWA` instalable, `MapaView`, `WorldMap`, `WorldDialogueBox`, `WorldLogModal`, `ContableView`, `ChestsView`, `DebtsPanel`, `InventarioView`, `MisionesView`, `EntrenamientoView`, `ShopView`, `PerfilView`.
+- **Micro-ajuste visual mapa (`v1.1.1`):** claro `8×8` enmarcado por bosque pixel art SVG en dos capas (`WorldForest.tsx`), halo radial central y bases elípticas de terreno bajo cada localidad (`LocationBase.tsx`).
 
 ---
 

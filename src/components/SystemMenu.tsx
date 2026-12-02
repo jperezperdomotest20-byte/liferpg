@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { TabId } from "../context/navigationStore";
 import { useRegisterModalOverlay } from "../context/uiOverlayStore";
 import type { UsageMode } from "../context/usageModeStore";
@@ -214,19 +215,22 @@ function SystemMenu({
       </button>
 
       {/* Main System Menu Dialog (Pause Overlay) */}
-      {menuOpen && !settingsOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Menú de sistema"
-          onClick={() => setMenuOpen(false)}
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start sm:items-center justify-center p-4 overflow-y-auto"
-        >
+      {menuOpen &&
+        !settingsOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
           <div
-            ref={menuDialogRef}
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-surface-container-low border-2 border-primary p-5 shadow-[0_0_32px_rgba(255,226,133,0.25)] flex flex-col gap-4 my-auto"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menú de sistema"
+            onClick={() => setMenuOpen(false)}
+            className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-start sm:items-center justify-center p-4 overflow-y-auto"
           >
+            <div
+              ref={menuDialogRef}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md bg-surface-container-low border-2 border-primary p-5 shadow-[0_0_32px_rgba(255,226,133,0.25)] flex flex-col gap-4 my-auto"
+            >
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-outline-variant/40">
               <div>
                 <h2 className="font-space font-bold text-sm sm:text-base text-primary tracking-wider">
@@ -346,23 +350,26 @@ function SystemMenu({
               )}
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
 
       {/* System Settings Sub-Modal */}
-      {settingsOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Ajustes del sistema"
-          onClick={() => setSettingsOpen(false)}
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
-        >
+      {settingsOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
           <div
-            ref={settingsDialogRef}
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-surface-container-low border-2 border-secondary p-5 shadow-[0_0_32px_rgba(93,230,255,0.24)] flex flex-col gap-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Ajustes del sistema"
+            onClick={() => setSettingsOpen(false)}
+            className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-start sm:items-center justify-center p-4 overflow-y-auto"
           >
+            <div
+              ref={settingsDialogRef}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md bg-surface-container-low border-2 border-secondary p-5 shadow-[0_0_32px_rgba(93,230,255,0.24)] flex flex-col gap-4 my-auto"
+            >
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-outline-variant/40">
               <div className="flex items-center gap-2">
                 <span className="material-symbols-outlined text-secondary text-[20px]">
@@ -495,8 +502,9 @@ function SystemMenu({
               LISTO
             </button>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
     </>
   );
 }

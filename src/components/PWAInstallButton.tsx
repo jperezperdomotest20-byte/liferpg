@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { usePWAInstall } from "../hooks/usePWAInstall";
 
 function PWAInstallButton() {
@@ -31,13 +32,15 @@ function PWAInstallButton() {
         </span>
       </button>
 
-      {showIOSGuide && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Instalar LifeRPG en iOS"
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
-        >
+      {showIOSGuide &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Instalar LifeRPG en iOS"
+            className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+          >
           <div className="w-full max-w-md bg-surface-container-low border-2 border-primary p-5 shadow-[0_0_28px_rgba(255,226,133,0.28)] flex flex-col gap-4">
             <div className="flex items-center justify-between gap-2 pb-2 border-b border-outline-variant/40">
               <div className="flex items-center gap-2">
@@ -100,8 +103,9 @@ function PWAInstallButton() {
               ENTENDIDO
             </button>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
     </>
   );
 }

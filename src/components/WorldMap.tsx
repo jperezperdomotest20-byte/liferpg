@@ -3,6 +3,8 @@ import {
   buildMapTrailSegments,
   getIsoTilePolygon,
   gridToIso,
+  ISO_TILE_HEIGHT,
+  ISO_TILE_WIDTH,
   MAP_GRID_SIZE,
   MAP_VIEWBOX,
   type IsoPoint,
@@ -13,6 +15,15 @@ import {
   LOCATION_TYPE_SPECS,
   type MapLocation,
 } from "../utils/mapSelectors";
+import LocationBase from "./world/LocationBase";
+import WorldForest from "./world/WorldForest";
+
+const FOREST_TILE_SIZE = {
+  width: ISO_TILE_WIDTH,
+  height: ISO_TILE_HEIGHT,
+} as const;
+
+const CLEARING_RIM_POINTS = "430,35 816,228.5 430,422 44,228.5";
 
 interface WorldMapProps {
   locations: MapLocation[];
@@ -125,9 +136,9 @@ function WorldMap({
       <div className="pointer-events-none absolute top-0 right-0 w-2 h-2 bg-primary z-30" />
       <div className="pointer-events-none absolute bottom-0 left-0 w-2 h-2 bg-primary z-30" />
       <div className="pointer-events-none absolute bottom-0 right-0 w-2 h-2 bg-primary z-30" />
-      {/* Subtle CRT scanlines + radial glow */}
+      {/* Subtle CRT scanlines + radial clearing halo */}
       <div className="absolute inset-0 pointer-events-none opacity-25 bg-[linear-gradient(rgba(18,14,36,0)_50%,rgba(5,4,10,0.8)_50%)] bg-[length:100%_4px] z-10" />
-      <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_50%_40%,rgba(93,230,255,0.08),transparent_65%)]" />
+      <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_62%_56%_at_50%_49%,rgba(93,230,255,0.11)_0%,rgba(45,39,59,0.22)_46%,rgba(16,11,29,0)_82%)]" />
 
       {/* Top HUD Overlay inside map */}
       <div className="relative z-20 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 bg-surface-container-low/85 border-b border-outline-variant/50">
@@ -203,24 +214,40 @@ function WorldMap({
                   <feMergeNode in="SourceGraphic" />
                 </feMerge>
               </filter>
+              <radialGradient id="clearing-halo" cx="50%" cy="47%" r="52%">
+                <stop offset="0%" stopColor="#2c2645" stopOpacity="0.85" />
+                <stop offset="58%" stopColor="#1b172d" stopOpacity="0.65" />
+                <stop offset="100%" stopColor="#100b1d" stopOpacity="0" />
+              </radialGradient>
             </defs>
 
-            {/* Layer 1: Subtle ambient Dark World stars/sparks */}
-            <g className="motion-reduce:hidden opacity-75">
-              {AMBIENT_SPARKS.map((spark) => (
-                <circle
-                  key={spark.id}
-                  cx={spark.x}
-                  cy={spark.y}
-                  r={spark.r}
-                  fill={spark.color}
-                  className="animate-pulse"
-                  style={{ animationDelay: spark.delay }}
-                />
-              ))}
-            </g>
+            {/* Layer 1: Clearing ambient halo */}
+            <ellipse
+              cx={430}
+              cy={228}
+              rx={400}
+              ry={210}
+              fill="url(#clearing-halo)"
+              pointerEvents="none"
+            />
 
-            {/* Layer 2: 8x8 Isometric Grid Tiles */}
+            {/* Layer 2: Background Forest (behind clearing) */}
+            <WorldForest
+              gridWidth={MAP_GRID_SIZE}
+              gridHeight={MAP_GRID_SIZE}
+              tileSize={FOREST_TILE_SIZE}
+              projection={gridToIso}
+              layer="background"
+            />
+
+            {/* Layer 3: Clearing Boundary Rim & 8x8 Isometric Grid Tiles */}
+            <polygon
+              points={CLEARING_RIM_POINTS}
+              fill="#141122"
+              stroke="#2a353b"
+              strokeWidth={2.5}
+              pointerEvents="none"
+            />
             <g>
               {tiles.map(({ gx, gy }) => {
                 const loc = locationByTile.get(`${gx},${gy}`);
@@ -269,7 +296,7 @@ function WorldMap({
               })}
             </g>
 
-            {/* Layer 2b: Trails connecting discovered locations */}
+            {/* Layer 4: Trails connecting discovered locations */}
             <g pointerEvents="none">
               {trails.map((seg) => (
                 <line
@@ -286,7 +313,22 @@ function WorldMap({
               ))}
             </g>
 
-            {/* Layer 3: Location Sprites & Labels */}
+            {/* Layer 5: Isometric terrain bases under each location */}
+            <g pointerEvents="none">
+              {sortedLocations.map((loc) => {
+                const pt = gridToIso(loc.grid_x, loc.grid_y);
+                return (
+                  <LocationBase
+                    key={`base-${loc.id}`}
+                    x={pt.x}
+                    y={pt.y}
+                    locationType={loc.location_type}
+                  />
+                );
+              })}
+            </g>
+
+            {/* Layer 6: Location Sprites & Labels */}
             <g>
               {sortedLocations.map((loc) => {
                 const pt = gridToIso(loc.grid_x, loc.grid_y);
@@ -383,7 +425,7 @@ function WorldMap({
               })}
             </g>
 
-            {/* Layer 4: Player Avatar Token */}
+            {/* Layer 7: Player Avatar Token */}
             {(locations.length > 0 || activeLocationId) && (
               <g
                 pointerEvents="none"
@@ -406,6 +448,30 @@ function WorldMap({
                 />
               </g>
             )}
+
+            {/* Layer 8: Foreground Forest (partial edge occlusion for depth) */}
+            <WorldForest
+              gridWidth={MAP_GRID_SIZE}
+              gridHeight={MAP_GRID_SIZE}
+              tileSize={FOREST_TILE_SIZE}
+              projection={gridToIso}
+              layer="foreground"
+            />
+
+            {/* Layer 9: Subtle ambient Dark World stars/sparks */}
+            <g className="motion-reduce:hidden opacity-75" pointerEvents="none">
+              {AMBIENT_SPARKS.map((spark) => (
+                <circle
+                  key={spark.id}
+                  cx={spark.x}
+                  cy={spark.y}
+                  r={spark.r}
+                  fill={spark.color}
+                  className="animate-pulse"
+                  style={{ animationDelay: spark.delay }}
+                />
+              ))}
+            </g>
           </svg>
         </div>
       </div>
